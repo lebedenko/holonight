@@ -103,6 +103,9 @@ Uninstall preserves modified files and keeps their original ownership evidence
 for future attempts. Use `task uninstall -- --resume`
 with the original selection and root to retry interrupted removal.
 
+For shell resource captures and the optional Release build with DWARF, see
+[Shell profiling](docs/shell-profiling.md).
+
 See [source installation design](docs/source-install-design.md) for locking,
 preparation, ownership and recovery contracts.
 
