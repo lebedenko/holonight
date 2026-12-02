@@ -64,6 +64,7 @@ task install -- --check
 task install
 task install -- holonight-viewer
 task install -- holonight-images
+task install -- holonight-screenshot xdg-desktop-portal-holonight
 task install -- --resume
 task uninstall -- holonight-viewer
 ```
@@ -80,6 +81,14 @@ provider also prepares its installed dependents; it does not add absent applicat
 Multiple names are accepted. Scoped provider removal requires selecting its installed
 dependents too. Checks and refresh hooks follow the selection.
 
+The umbrella builds the HoloNight portal with FileChooser, Settings, Screenshot
+(including PickColor), and Access. A portal-only install uses the installed
+screenshot capture package. Select both components as shown above to stage the
+capture package before building the portal when the other providers are installed.
+Installing the interfaces makes them available to the broker. The session's portal
+preferences decide which backend handles each interface. See
+[Screenshot and Access routing](docs/initiatives/hyprland-screenshot-portal.md).
+
 Run `task install` for a normal upgrade, or use the same component selection as
 before for a scoped upgrade. Deployment approval covers replacing untracked regular
 files or symlinks at exact staged destinations. It also covers replacing locally
@@ -88,13 +97,16 @@ already owns the path and the staged payload still ships it as an executable.
 The installer checks the target's pacman file inventory before proceeding and stops
 if it cannot read the inventory or a package claims a candidate. Atomic replacement
 discards the previous entry without a backup. An identical untracked entry keeps
-its inode and enters the ownership manifest. Untracked portal descriptors at
-`/usr/share/xdg-desktop-portal/portals/holonight.portal` block installation and
-must be moved aside manually. The managed Images runtime has its own upgrade rules.
+its inode and enters the ownership manifest. Untracked `holonight.portal` and
+`holonight-access.portal` files under `/usr/share/xdg-desktop-portal/portals/` block
+installation and must be moved aside manually. The managed Images runtime has its
+own upgrade rules.
 
 Native CMake/Ninja caches persist between installs. Each completed preparation saves
 independent payloads and inventories before approval. `--resume` deploys those saved
 payloads without building, after verifying their contents and host package identity.
+To add Screenshot and Access to a portal prepared under the earlier defaults,
+run a fresh install without `--resume`.
 If host packages changed, prepare again without `--resume`. Interrupted deployment
 retains a durable transaction. Use `task install -- --resume` to continue an
 interrupted deployment. The retry rechecks package ownership for executable

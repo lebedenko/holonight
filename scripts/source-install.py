@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Prepare native component payloads and explicitly deploy or resume them."""
 import argparse
+import configparser
 import hashlib
 import json
 import os
@@ -18,6 +19,12 @@ from install_state import (STATE, RUNTIME, ancestors, atomic, digest, inventory,
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / '.source-install'
+PORTAL_BUS = 'org.freedesktop.impl.portal.desktop.holonight'
+PORTAL_EXECUTABLE = '/usr/libexec/xdg-desktop-portal-holonight'
+PORTAL_DESCRIPTORS = {
+    '/usr/share/xdg-desktop-portal/portals/holonight.portal': ('FileChooser', 'Settings', 'Screenshot'),
+    '/usr/share/xdg-desktop-portal/portals/holonight-access.portal': ('Access',),
+}
 
 
 def run(*args, destdir=None, **kwargs):
@@ -230,15 +237,34 @@ def prepare(selection, args):
 
 
 def validate_portal(payload):
-    descriptor = payload / 'usr/share/xdg-desktop-portal/portals/holonight.portal'
-    service = payload / 'usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.holonight.service'
-    executable = payload / 'usr/libexec/xdg-desktop-portal-holonight'
-    if not all(path.is_file() and not path.is_symlink() for path in (descriptor, service, executable)):
-        raise ValueError('unified portal payload is incomplete')
-    if ('DBusName=org.freedesktop.impl.portal.desktop.holonight' not in descriptor.read_text().splitlines()
-            or 'Interfaces=org.freedesktop.impl.portal.FileChooser;org.freedesktop.impl.portal.Settings;' not in descriptor.read_text().splitlines()
-            or 'Name=org.freedesktop.impl.portal.desktop.holonight' not in service.read_text().splitlines()):
-        raise ValueError('unified portal identity or interfaces are incorrect')
+    def read_entry(relative, section):
+        path = payload / relative.lstrip('/')
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f'missing regular portal entry: {relative}')
+        parser = configparser.ConfigParser(interpolation=None, delimiters=('=',), comment_prefixes=('#',))
+        parser.optionxform = str
+        try:
+            parser.read_string(path.read_text(encoding='utf-8'), source=relative)
+        except configparser.Error as error:
+            raise ValueError(f'invalid portal entry: {relative}: {error}') from error
+        if parser.sections() != [section] or parser.defaults():
+            raise ValueError(f'invalid portal entry section: {relative}')
+        return parser[section]
+
+    executable = payload / PORTAL_EXECUTABLE.lstrip('/')
+    if not executable.is_file() or executable.is_symlink() or not executable.stat().st_mode & 0o111:
+        raise ValueError(f'missing regular portal executable: {PORTAL_EXECUTABLE}')
+    for relative, interfaces in PORTAL_DESCRIPTORS.items():
+        entry = read_entry(relative, 'portal')
+        advertised = entry.get('Interfaces', '').removesuffix(';').split(';')
+        expected = [f'org.freedesktop.impl.portal.{name}' for name in interfaces]
+        if entry.get('DBusName') != PORTAL_BUS or sorted(advertised) != sorted(expected):
+            raise ValueError(f'incorrect portal bus name or interfaces: {relative}')
+    relative = f'/usr/share/dbus-1/services/{PORTAL_BUS}.service'
+    service = read_entry(relative, 'D-BUS Service')
+    if (service.get('Name') != PORTAL_BUS or 'SystemdService' in service
+            or service.get('Exec') not in (PORTAL_EXECUTABLE, f'"{PORTAL_EXECUTABLE}"')):
+        raise ValueError(f'incorrect portal activation service: {relative}')
 
 
 def validate_prepared(attempt, record):
@@ -329,7 +355,7 @@ def new_transaction(root, state, selection, incoming, removing, attempt=None, de
                 if actual and actual[0] != 'd':
                     raise ValueError(f'installation directory is occupied: {path}')
             elif actual and not prior:
-                if runtime_path(name) or name == '/usr/share/xdg-desktop-portal/portals/holonight.portal':
+                if runtime_path(name) or name in PORTAL_DESCRIPTORS:
                     raise ValueError(f'unmanaged collision at protected destination: {path}; resolve it manually')
                 if actual[0] == 'd':
                     raise ValueError(f'installation destination is a directory: {path}')

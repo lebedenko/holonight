@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from install_catalog import CATALOG
+from install_catalog import CATALOG, select
 
 
 class InstallOrder(unittest.TestCase):
@@ -38,8 +38,19 @@ class InstallOrder(unittest.TestCase):
         self.assertLess(provider, order.index("holonight-files"))
         self.assertLess(provider, order.index("holonight-viewer"))
 
-    def test_filechooser_backend_follows_installed_providers(self):
+    def test_portal_backend_follows_installed_providers(self):
         order = list(CATALOG)
         backend = order.index("xdg-desktop-portal-holonight")
-        for provider in ("holonight-qt", "holonight-search", "holonight-file-browser"):
+        for provider in ("holonight-qt", "holonight-search", "holonight-file-browser", "holonight-screenshot"):
             self.assertLess(order.index(provider), backend)
+            self.assertIn(provider, CATALOG["xdg-desktop-portal-holonight"].dependencies)
+
+    def test_portal_scoped_selection(self):
+        screenshot = "holonight-screenshot"
+        portal = "xdg-desktop-portal-holonight"
+        self.assertEqual(select([portal], {screenshot}), [portal])
+        self.assertEqual(select([screenshot], set()), [screenshot])
+        self.assertEqual(select([screenshot], {portal}), [screenshot, portal])
+        self.assertEqual(select([portal, screenshot], set()), [screenshot, portal])
+        self.assertIn("HOLONIGHT_PORTAL_SCREENSHOT=ON", CATALOG[portal].options)
+        self.assertIn("HOLONIGHT_PORTAL_ACCESS=ON", CATALOG[portal].options)

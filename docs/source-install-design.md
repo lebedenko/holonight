@@ -44,8 +44,8 @@ Directories may be shared and are removed only when empty. Symlinked ancestors
 are rejected for deployment and preserved during removal.
 
 A normal `task install` or `--resume` can replace untracked regular files and
-symlinks at exact staged destinations. The untracked HoloNight portal descriptor
-and Images runtime retain their collision protections. A normal upgrade can
+symlinks at exact staged destinations. Both HoloNight portal descriptors and the
+Images runtime reject unmanaged collisions. A normal upgrade can
 also replace modified regular files under `/usr/bin/` and `/usr/libexec/` when
 the previous and staged inventories both record an executable owned by the same
 selected component. Recorded execute bits determine eligibility even when the

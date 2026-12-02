@@ -21,6 +21,59 @@ SPEC = importlib.util.spec_from_file_location('installer', SCRIPTS / 'source-ins
 installer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(installer)
 
+PORTAL = 'xdg-desktop-portal-holonight'
+DESCRIPTOR = '/usr/share/xdg-desktop-portal/portals/holonight.portal'
+ACCESS = '/usr/share/xdg-desktop-portal/portals/holonight-access.portal'
+SERVICE = '/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.holonight.service'
+EXECUTABLE = '/usr/libexec/xdg-desktop-portal-holonight'
+SCREENSHOT_INTERFACE = 'org.freedesktop.impl.portal.Screenshot;'
+
+
+def write_portal_payload(stage):
+    packaging = SCRIPTS.parent / PORTAL / 'packaging'
+    for relative, source in ((DESCRIPTOR, 'holonight.portal'), (ACCESS, 'holonight-access.portal'),
+                             (SERVICE, Path(SERVICE).name + '.in')):
+        path = stage / relative.lstrip('/')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text((packaging / source).read_text()
+                        .replace('@SCREENSHOT_INTERFACE@', SCREENSHOT_INTERFACE)
+                        .replace('@CMAKE_INSTALL_FULL_LIBEXECDIR@', '/usr/libexec'))
+    executable = stage / EXECUTABLE.lstrip('/')
+    executable.parent.mkdir(parents=True)
+    executable.touch()
+    executable.chmod(0o755)
+
+
+class PortalPayload(unittest.TestCase):
+    def test_complete_payload_passes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            write_portal_payload(stage)
+            installer.validate_portal(stage)
+
+    def test_malformed_payload_is_rejected(self):
+        for relative, old, new in (
+                (DESCRIPTOR, SCREENSHOT_INTERFACE, ''),
+                (DESCRIPTOR, SCREENSHOT_INTERFACE, SCREENSHOT_INTERFACE * 2),
+                (ACCESS, 'Access;', 'Access;' + SCREENSHOT_INTERFACE),
+                (ACCESS, 'desktop.holonight', 'desktop.other'),
+                (ACCESS, '[portal]', '[other]'),
+                (ACCESS, 'Interfaces=', 'interfaces='),
+                (ACCESS, None, None),
+                (SERVICE, 'desktop.holonight', 'desktop.other'),
+                (SERVICE, EXECUTABLE, '/usr/bin/other'),
+                (EXECUTABLE, None, None)):
+            with self.subTest(relative=relative, old=old, new=new), tempfile.TemporaryDirectory() as directory:
+                stage = Path(directory)
+                write_portal_payload(stage)
+                path = stage / relative.lstrip('/')
+                if old is None:
+                    path.unlink()
+                else:
+                    path.write_text(path.read_text().replace(old, new))
+                with self.assertRaisesRegex(ValueError, relative):
+                    installer.validate_portal(stage)
+
 
 class Deployment(unittest.TestCase):
     def setUp(self):
@@ -320,7 +373,8 @@ class Deployment(unittest.TestCase):
 
     def test_untracked_protected_destinations_and_directories_are_rejected(self):
         cases = (
-            ('/usr/share/xdg-desktop-portal/portals/holonight.portal', 'protected destination'),
+            (DESCRIPTOR, 'protected destination'),
+            (ACCESS, 'protected destination'),
             (RUNTIME + '/lib/libexample.so', 'protected destination'),
             ('/usr/bin/hn-viewer', 'destination is a directory'),
         )
@@ -338,6 +392,46 @@ class Deployment(unittest.TestCase):
                     installer.new_transaction(self.root, self.state, ['holonight-viewer'], {name: row}, False)
                 run.assert_not_called()
                 self.assertEqual(snapshot(live), before)
+
+    def test_resume_legacy_portal_then_upgrade_and_preserve_modified_access_on_uninstall(self):
+        stage = self.payload / PORTAL
+        write_portal_payload(stage)
+        descriptor = stage / DESCRIPTOR.lstrip('/')
+        full_descriptor = descriptor.read_text()
+        descriptor.write_text(full_descriptor.replace(SCREENSHOT_INTERFACE, ''))
+        access = stage / ACCESS.lstrip('/')
+        access_contents = access.read_text()
+        access.unlink()
+        self.saved_record(PORTAL, inventory(stage, PORTAL, '1' * 40))
+        result = self.public_installer('--resume')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        live_descriptor = self.root / DESCRIPTOR.lstrip('/')
+        live_access = self.root / ACCESS.lstrip('/')
+        self.assertNotIn(SCREENSHOT_INTERFACE, live_descriptor.read_text())
+        self.assertFalse(live_access.exists())
+        descriptor.write_text(full_descriptor)
+        access.write_text(access_contents)
+        installer.validate_portal(stage)
+        rows = inventory(stage, PORTAL, '2' * 40)
+        record = self.saved_record(PORTAL, rows)
+        record['components'][PORTAL]['revision'] = '2' * 40
+        (self.payload / 'prepared.json').write_text(json.dumps(record))
+        result = self.public_installer('--resume')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(live_descriptor.read_text(), full_descriptor)
+        self.assertEqual(live_access.read_text(), access_contents)
+        installed = read_manifest(self.state / 'manifest.tsv')
+        self.assertEqual(installed[DESCRIPTOR], rows[DESCRIPTOR])
+        self.assertEqual(installed[ACCESS], rows[ACCESS])
+
+        live_access.write_text(access_contents + '# local edit\n')
+        result = subprocess.run([SCRIPTS / 'uninstall.sh', '--yes', '--root', self.root, PORTAL],
+                                capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(live_descriptor.exists())
+        self.assertEqual(live_access.read_text(), access_contents + '# local edit\n')
+        self.assertEqual(read_manifest(self.state / 'manifest.tsv')[ACCESS], rows[ACCESS])
 
     def test_public_resume_of_legacy_journal_rechecks_ownership_and_keeps_inode(self):
         live = self.root / 'usr/bin/hn-viewer'

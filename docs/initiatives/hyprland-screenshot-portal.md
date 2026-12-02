@@ -1,34 +1,49 @@
 # Screenshot portal integration
 
-Install the host builds of HolonightQt with Wayland support and the
-standalone screenshot provider. Build the portal against the
-installed packages with `-DHOLONIGHT_PORTAL_SCREENSHOT=ON` and
-`-DHOLONIGHT_PORTAL_ACCESS=ON`. The installer keeps its defaults. The stock
-distro broker owns consent persistence and document export.
+The umbrella installer enables Screenshot (including PickColor) and Access
+alongside FileChooser and Settings. It builds against host dependencies and uses
+the installed `HolonightScreenshot::Capture` package for a portal-only install.
+When the other providers are already installed, use
+`task install -- holonight-screenshot xdg-desktop-portal-holonight` to stage the
+capture package before configuring the portal. Rebuilding the screenshot provider
+also rebuilds an already managed portal. Standalone portal builds can enable the
+same interfaces with `-DHOLONIGHT_PORTAL_SCREENSHOT=ON` and
+`-DHOLONIGHT_PORTAL_ACCESS=ON`. The stock distro broker owns consent persistence
+and document export.
 [Capture design](../../holonight-screenshot/docs/capture.md)
 [Capture backend design](../../xdg-desktop-portal-holonight/docs/sdd/screenshot.md)
 [Access backend design](../../xdg-desktop-portal-holonight/docs/sdd/access.md)
 
-Use a fresh prefix for the capture provider. Build the CLI with
-`-DSCREENSHOT_USE_INSTALLED_CAPTURE=ON` and place the same prefix on the portal's
-`CMAKE_PREFIX_PATH`. Run the capture-provider and private-bus portal tests.
-Stage both default and opt-in portal payloads and check discovery and D-Bus
-activation with the distro broker.
+## Desktop routing
 
-In the staged session's active portal config under `XDG_CONFIG_HOME/xdg-desktop-portal`,
-retain the other preferences and set these entries under `[preferred]`.
+Installing an interface makes its backend available to the broker. The session's
+portal preferences select which backend handles the interface. The umbrella keeps
+the shipped routing defaults and leaves personal preferences untouched.
+
+For Hyprland, use the existing
+[Hyprland preferences](../../holonight-shell/data/xdg-desktop-portal/holonight-hyprland-portals.conf)
+as a starting point. Keep the other entries in your active
+`~/.config/xdg-desktop-portal/hyprland-portals.conf` and add these optional
+preferences under `[preferred]`.
 
 ```ini
-org.freedesktop.impl.portal.Access=holonight-access
-org.freedesktop.impl.portal.Screenshot=holonight
+org.freedesktop.impl.portal.Screenshot=holonight;hyprland
+org.freedesktop.impl.portal.Access=holonight-access;gtk
 ```
 
-Verify in the stock broker's verbose log that it selects the two staged
-descriptors. Compare both split-backend configurations with the corresponding
-third-party Access or Screenshot implementation. Changing Access routing also
-changes other broker prompts that use Access. To roll back, restore the previous
-session preference and start a fresh session.
+Changing Access routing also affects permission prompts unrelated to screenshots.
+To roll back, restore the previous session preferences and start a fresh session.
+The generic HoloNight preferences use `default=*`. For interfaces that fall back
+to this wildcard, the broker chooses the first matching installed backend in
+lexical order. Adding either descriptor can therefore affect wildcard routing.
 [Portal routing configuration](https://flatpak.github.io/xdg-desktop-portal/docs/portals.conf.html)
+
+In an isolated session with stock xdg-desktop-portal 1.22.1 and the GTK and
+Hyprland descriptors present, the generic HoloNight preferences selected Hyprland
+for Screenshot with the legacy payload and HoloNight with the expanded payload.
+GTK handled Access in both wildcard cases. With the explicit Hyprland preferences
+above, the broker selected both HoloNight descriptors. The expanded wildcard and
+explicit configurations both exposed Screenshot.PickColor on the public bus.
 
 ## Native release gate
 
@@ -43,8 +58,9 @@ cancellation, interactive capture, PickColor, and reading the exported PNG from
 the Flatpak app. Check an Access prompt unrelated to screenshots. Compare the
 interactive Area crop against the expected raster bounds across a mixed-scale seam.
 
-Keep Access staged until all three compositors pass. Record any presentation
-failure or capture artifacts with the compositor, scale, and animation settings.
-Publish the provider before the consumer when releasing the coordinated change.
+Before broadening default routing, run this physical-display matrix with the
+shipped preferences and the optional HoloNight preferences. Confirm the selected
+descriptors in the stock broker's verbose log. Record any presentation failure or
+capture artifacts with the compositor, scale, and animation settings.
 
 [Hyprland investigation and acceptance results](hyprland-screenshot-investigation/README.md)
