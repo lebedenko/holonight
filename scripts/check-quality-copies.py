@@ -3,14 +3,22 @@
 """Check every declared submodule's standalone analysis helpers for drift."""
 from pathlib import Path
 import subprocess
+import sys
 
 root = Path(__file__).resolve().parents[1]
 paths = subprocess.check_output(['git', 'config', '--file', str(root / '.gitmodules'),
                                  '--get-regexp', r'^submodule\..*\.path$'], text=True)
+helpers = {name: (root / 'scripts' / name).read_bytes()
+           for name in ('quality.py', 'test-quality.py')}
+drift = False
 for line in paths.splitlines():
     component = line.split(maxsplit=1)[1]
-    for name in ('quality.py', 'test-quality.py'):
-        target = root / component / 'scripts' / name
-        if not target.exists() or target.read_bytes() != (root / 'scripts' / name).read_bytes():
-            raise SystemExit(f'Quality helper drift: {target}')
+    for name, expected in helpers.items():
+        relative = Path(component) / 'scripts' / name
+        target = root / relative
+        if not target.is_file() or target.read_bytes() != expected:
+            print(f'Quality helper drift: {relative}', file=sys.stderr)
+            drift = True
+if drift:
+    sys.exit(1)
 print('Quality helper copies match all declared submodules')

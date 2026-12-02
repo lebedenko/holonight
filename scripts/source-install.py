@@ -151,6 +151,9 @@ def prepare(selection, args):
         options = ['CMAKE_BUILD_TYPE=Release', 'CMAKE_INSTALL_PREFIX=/usr',
                    f'CMAKE_PREFIX_PATH={prefix}/usr', 'BUILD_TESTS=OFF', 'BUILD_TESTING=OFF',
                    'ENABLE_COVERAGE=OFF', *CATALOG[name].options]
+        if name == 'holonight-shell':
+            enabled = 'ON' if getattr(args, 'profile_shell', False) else 'OFF'
+            options.append(f'HOLONIGHT_SHELL_PROFILE_SYMBOLS={enabled}')
         if name == 'holonight-appearance-adapters':
             options += [f'HOLONIGHT_QT_DIR={prefix}/usr', f'HOLONIGHT_CONFIG_DIR={prefix}/usr']
         if name in ('holonight-file-browser', 'holonight-viewer', 'holonight-files', 'xdg-desktop-portal-holonight'):
@@ -579,12 +582,16 @@ def main():
     parser.add_argument('--yes', action='store_true')
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--resume', action='store_true', help='deploy saved payloads without configuring or building')
+    parser.add_argument('--profile-shell', action='store_true',
+                        help='retain DWARF in the optimized shell and its internal libraries')
     parser.add_argument('--protected-images-runtime', action='store_true')
     parser.add_argument('--maintenance-migrate-images-runtime', action='store_true')
     parser.add_argument('--prepared', type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if not args.root.is_absolute() or '..' in args.root.parts:
         raise ValueError('--root must be a clean absolute path')
+    if args.profile_shell and (args.command != 'install' or args.resume):
+        parser.error('--profile-shell requires a fresh install; --resume uses saved build options')
     ancestors(args.root / STATE)
     if args.command == 'deploy':
         deploy(args)
@@ -633,6 +640,8 @@ def main():
         else:
             old = read_manifest(args.root / STATE / 'manifest.tsv')
             selection = select(args.components, {row[0] for row in old.values() if row[2] != 'd'})
+            if args.profile_shell and 'holonight-shell' not in selection:
+                raise ValueError('--profile-shell requires holonight-shell in the install selection')
             print('==> Expanded selection: ' + ', '.join(selection), flush=True)
             preflight(selection, pinned=not args.components)
             for provider in {dep for name in selection for dep in CATALOG[name].dependencies} - set(selection):

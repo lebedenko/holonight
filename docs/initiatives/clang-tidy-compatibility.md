@@ -1,6 +1,6 @@
 # Clang-tidy compilation database compatibility
 
-The umbrella and all 19 components keep identical, independently usable
+The umbrella and all declared submodules keep identical, independently usable
 `scripts/quality.py` and `scripts/test-quality.py` helpers. No product API,
 dependency ordering or installed-package boundary changes are required.
 
