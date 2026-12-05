@@ -1,5 +1,18 @@
 # HoloNight umbrella
 
+## Codex session scope
+
+The repository where the session starts defines its scope for the entire session.
+Start cross-repository work and umbrella work, including changing component
+pins and coordinated installation, from the HoloNight umbrella root.
+
+If the session starts in a component checkout or any directory within it,
+keep edits, Git operations, and verification scoped to that component. If the
+task requires work in the umbrella or another component, stop and tell the
+user which work must be done from a new session at the umbrella root. Changing
+directories or invoking tools against another checkout does not broaden the
+session's scope.
+
 Read CONTRIBUTING.md. Preserve repository boundaries, installed-package tests, and the
 installer staging, ownership, collision and conservative uninstall protections.
 Build deployed binaries against host dependencies; container binaries are acceptance only.
