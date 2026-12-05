@@ -12,4 +12,7 @@ experiment tools still verify the original evidence when run against it.
 
 Verify each registered component with `task check:integration`. Verify the
 umbrella with the candidate gitlinks using its own `task check:integration`.
-Publish Screenshot before publishing the umbrella revision that pins it.
+The acceptance refresh also verifies the published Qt icon-cache merge and pins
+the acceptance fixes in Images, System Services, Viewer, Shell, and the portal.
+Publish changed components before publishing the umbrella revision that pins them.
+Images and System Services precede their application consumers.
