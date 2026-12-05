@@ -741,7 +741,17 @@ class CPUProfileTests(unittest.TestCase):
                               endpoints={k: dict(harness_latency_ns=100+n) for k in ('pixels', 'metadata')})
                          for n in range(entry['invocation']['observations'])], [])
             def account(target, text, observations): p.write(target.with_suffix('.cpu.json'), dict(files=[]))
-            guards = [patch.object(r, 'preflight_execution', return_value=preflight),
+            read_text = Path.read_text
+            clock_ids = {Path('/etc/machine-id'): 'synthetic-machine',
+                         Path('/proc/sys/kernel/random/boot_id'): 'synthetic-boot'}
+
+            def read_clock_input(path, *args, **kwargs):
+                if path in clock_ids:
+                    return clock_ids[path]
+                return read_text(path, *args, **kwargs)
+
+            guards = [patch.object(Path, 'read_text', read_clock_input),
+                      patch.object(r, 'preflight_execution', return_value=preflight),
                  patch.object(r.o, 'fresh', side_effect=lambda path, *args: path.mkdir()),
                  patch.object(r.o, 'check_output'), patch.object(r.o, 'digest', return_value='hash'),
                  patch.object(r.p, 'frozen_inputs', return_value={}), patch.object(r.p, 'PACKAGE', prepared),

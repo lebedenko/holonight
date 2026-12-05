@@ -2,11 +2,13 @@
 import importlib.util
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from preview_publication_fixture import SOURCES
+
+from preview_test_imports import preview_imports
 
 DIRECTORY=Path(__file__).resolve().parents[1]/'tooling/preview-cache-adaptive-encoding-trial'
 def load(name,path):
@@ -14,16 +16,10 @@ def load(name,path):
     module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-c=load('encoding_test_contract',DIRECTORY/'contract.py')
-# Keep the verifier's generic import isolated from other historical suites.
-old=sys.modules.get('contract')
-sys.modules['contract']=c
-v=load('encoding_test_verifier',DIRECTORY/'offline/verify.py')
-d=load('encoding_test_controller',DIRECTORY/'run.py')
-if old is None:
-    sys.modules.pop('contract',None)
-else:
-    sys.modules['contract']=old
+with preview_imports(DIRECTORY):
+    c = importlib.import_module('contract')
+    v = load('encoding_test_verifier', DIRECTORY / 'offline/verify.py')
+    d = load('encoding_test_controller', DIRECTORY / 'run.py')
 
 
 class EncodingTests(unittest.TestCase):
@@ -96,7 +92,7 @@ class EncodingTests(unittest.TestCase):
                     assess(raw)
 
     def test_source_change_preserves_commit_and_svg_fallback(self):
-        original=(c.historical.Q/'C/source'/c.SOURCE).read_text()
+        original=(SOURCES / Path(c.SOURCE).name).read_text()
         candidate=c.transform(original,'adaptive')
         self.assertIn('writer.setCompression(11);',candidate)
         self.assertIn('request.kind == Kind::Raster &&',candidate)
@@ -107,7 +103,7 @@ class EncodingTests(unittest.TestCase):
         self.assertEqual(c.transform(original,'default'),original)
 
     def test_resealed_source_tampering_rejected(self):
-        original=(c.historical.Q/'C/source'/c.SOURCE).read_text()
+        original=(SOURCES / Path(c.SOURCE).name).read_text()
         candidate=c.transform(original,'adaptive').replace('writer.setCompression(11)', 'writer.setCompression(0)')
         undone=candidate.replace('#include <QSaveFile>\n#include <QImageWriter>\n'+v.DETECTOR,'#include <QSaveFile>').replace(v.WRITER,v.ANCHOR)
         self.assertNotEqual(undone,original)

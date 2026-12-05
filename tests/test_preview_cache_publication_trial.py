@@ -9,19 +9,15 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from preview_publication_fixture import IMAGE, SOURCES
 
-sys.dont_write_bytecode = True
+from preview_test_imports import preview_imports
+
 DIRECTORY = Path(__file__).resolve().parents[1] / 'tooling/preview-cache-publication-trial'
-# Other historical test modules use these generic module names; isolate import resolution.
-previous = {name: sys.modules.pop(name) for name in ('correctness', 'qualify', 'stage') if name in sys.modules}
-sys.path.insert(0, str(DIRECTORY))
-spec = importlib.util.spec_from_file_location('publication_trial_controller', DIRECTORY / 'execute.py')
-d = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(d)
-sys.path.remove(str(DIRECTORY))
-for name in ('correctness', 'qualify', 'stage'):
-    sys.modules.pop(name, None)
-sys.modules.update(previous)
+with preview_imports(DIRECTORY):
+    spec = importlib.util.spec_from_file_location('publication_trial_controller', DIRECTORY / 'execute.py')
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
 t, v, h = d.t, d.v, d.h
 
 
@@ -36,6 +32,10 @@ class TrialTests(unittest.TestCase):
         self.root = self.parent / 'attempt'
         self.built = self.parent / 'built'
         self.correctness = self.parent / 'correctness'
+        package = self.parent / 'package'
+        package.mkdir()
+        (package / '3200x2400.png').write_bytes(IMAGE)
+        self.enterContext(patch.object(t.e, 'PACKAGE', package))
         self.enterContext(patch.object(t, 'BUILT', self.built))
         self.enterContext(patch.object(t, 'EXECUTION', self.root))
 
@@ -104,7 +104,7 @@ class TrialTests(unittest.TestCase):
             workloads[0][key] = original
 
     def test_only_permitted_source_change_survives_reverse_validation(self):
-        original = (t.Q / 'C/source' / t.SERVICE).read_text()
+        original = (SOURCES / Path(t.SERVICE).name).read_text()
         candidate = t.transform(original)
         self.assertEqual(candidate.replace(t.AFTER, t.BEFORE).replace(t.NEW_TAIL, t.TAIL), original)
         self.assertNotIn('cachePublication', candidate)

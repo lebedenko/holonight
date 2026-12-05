@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,6 +68,23 @@ def snapshot(source, target, pinned_submodules=False):
         run('git', '-C', target, 'update-index', '--add', '--cacheinfo', f'160000,{revision},{name}')
 
 
+def package_manager_identity(snapshot_root, use_siblings):
+    name = 'holonight-pkg-manager'
+    if use_siblings:
+        source = ROOT / name
+        identity = subprocess.check_output(
+            [sys.executable, str(source / 'scripts/build-identity.py'), '--print-identity', str(source)],
+            text=True).strip()
+    else:
+        # The snapshot index carries the exact archived gitlink without the host's Git metadata.
+        entry = subprocess.check_output(
+            ['git', '-C', str(snapshot_root), 'ls-files', '--stage', '--', name], text=True)
+        identity = entry.split()[1] if entry.startswith('160000 ') else ''
+    if not re.fullmatch(r'[0-9a-f]{40}(?:\+dirty\.[0-9a-f]{16})?', identity):
+        raise ValueError('Package Manager acceptance requires a versioned source identity')
+    return identity
+
+
 def providers(destination, siblings):
     cache = ROOT / 'build/sources'
     cache.mkdir(parents=True, exist_ok=True)
@@ -119,6 +137,9 @@ def main():
     work = Path(tempfile.mkdtemp(prefix=args.mode + '-', dir=output))
     print(f'Image: {image}\nAcceptance output: {work}', flush=True)
     snapshot(ROOT, work / 'source', pinned_submodules=not bool(args.siblings))
+    if args.mode == 'integration':
+        identity = package_manager_identity(work / 'source', bool(args.siblings))
+        (work / 'package-manager-identity.txt').write_text(identity + '\n')
     (work / 'providers').mkdir()
     if args.mode != 'format':
         providers(work / 'providers', args.siblings.resolve() if args.siblings else None)

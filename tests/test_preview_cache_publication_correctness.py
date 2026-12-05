@@ -8,13 +8,15 @@ import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-sys.dont_write_bytecode = True
+from preview_publication_fixture import provider_build, publication_package
+from preview_test_imports import preview_imports
+
 DIRECTORY = Path(__file__).resolve().parents[1] / 'tooling/preview-cache-publication'
-sys.path.insert(0, str(DIRECTORY))
-import correctness as c
-import qualify
-import stage
-v = c.e.load('synthetic_correctness_v4_verifier', DIRECTORY / 'offline/verify_correctness_v4.py')
+with preview_imports(DIRECTORY):
+    import correctness as c
+    import qualify
+    import stage
+    v = c.e.load('synthetic_correctness_v4_verifier', DIRECTORY / 'offline/verify_correctness_v4.py')
 h = c.h
 
 
@@ -26,7 +28,9 @@ class CorrectnessTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(dir=c.e.ROOT / 'build')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.built = c.e.ROOT / 'build/preview-cache-publication-native-20261117-01'
+        self.built = provider_build(self.root / 'built', h.write)
+        package = publication_package(self.root / 'package')
+        self.enterContext(patch.object(c.e, 'PACKAGE', package))
 
     def xml(self, names=None):
         names = names or c.protocol()['publication']

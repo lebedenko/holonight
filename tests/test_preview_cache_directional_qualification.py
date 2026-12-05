@@ -2,10 +2,12 @@
 import importlib.util
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+from preview_publication_fixture import SOURCES
+from preview_test_imports import preview_imports
 
 DIRECTORY=Path(__file__).resolve().parents[1]/'tooling/preview-cache-complexity-encoding-trial/qualification'
 def load(name,path):
@@ -14,24 +16,15 @@ def load(name,path):
     spec.loader.exec_module(module)
     return module
 
-previous={key:sys.modules.get(key) for key in ('contract','correctness','stage','qualify')}
-sys.path.insert(0,str(DIRECTORY))
-t=load('directional_qualification_contract',DIRECTORY/'contract.py')
-sys.modules['contract']=t
-c=load('directional_qualification_correctness',DIRECTORY/'correctness.py')
-sys.modules['correctness']=c
-stage=load('directional_qualification_stage',DIRECTORY/'stage.py')
-sys.modules['stage']=stage
-q=load('directional_qualification_controller',DIRECTORY/'qualify.py')
-sys.modules['qualify']=q
-r=load('directional_qualification_preparer',DIRECTORY/'run.py')
-v=load('directional_qualification_verifier',DIRECTORY/'offline/verify.py')
-vx=load('directional_qualification_execution_verifier',DIRECTORY/'offline/verify_execution.py')
-x=load('directional_qualification_execution',DIRECTORY/'execute.py')
-sys.path.remove(str(DIRECTORY))
-for key,value in previous.items():
-    if value is None: sys.modules.pop(key,None)
-    else: sys.modules[key]=value
+with preview_imports(DIRECTORY):
+    t = importlib.import_module('contract')
+    c = importlib.import_module('correctness')
+    stage = importlib.import_module('stage')
+    q = importlib.import_module('qualify')
+    r = load('directional_qualification_preparer', DIRECTORY / 'run.py')
+    v = load('directional_qualification_verifier', DIRECTORY / 'offline/verify.py')
+    vx = load('directional_qualification_execution_verifier', DIRECTORY / 'offline/verify_execution.py')
+    x = load('directional_qualification_execution', DIRECTORY / 'execute.py')
 
 
 class QualificationTests(unittest.TestCase):
@@ -64,7 +57,7 @@ class QualificationTests(unittest.TestCase):
                 self.assertEqual(row['argv'][-2:],['--parallel','4'])
 
     def test_source_only_private_encoding_and_synchronous_publication(self):
-        before=(t.Q/'C/source'/t.SERVICE).read_text()
+        before=(SOURCES / Path(t.SERVICE).name).read_text()
         after=t.transform(before)
         self.assertEqual(after.replace('#include <QSaveFile>\n#include <QImageWriter>\n'+v.DETECTOR,'#include <QSaveFile>').replace(v.WRITER,v.ANCHOR),before)
         self.assertNotIn('pixelsPublished',after)

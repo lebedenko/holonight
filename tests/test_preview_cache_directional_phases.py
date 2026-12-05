@@ -2,10 +2,11 @@
 import importlib.util
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+from preview_test_imports import preview_imports
 
 ROOT=Path(__file__).resolve().parents[1]
 DIRECTORY=ROOT/'tooling/preview-cache-complexity-encoding-trial/qualification'
@@ -16,15 +17,10 @@ def load(name,path):
     spec.loader.exec_module(module)
     return module
 
-previous={key:sys.modules.get(key) for key in ('contract','correctness','stage','qualify','execute')}
-sys.path.insert(0,str(DIRECTORY))
-c=load('writable_correctness',DIRECTORY/'correctness_phase.py')
-v=load('writable_correctness_verifier',DIRECTORY/'offline/verify_correctness_phase.py')
-x=load('writable_startup',DIRECTORY/'execute_phase.py')
-sys.path.remove(str(DIRECTORY))
-for key,value in previous.items():
-    if value is None: sys.modules.pop(key,None)
-    else: sys.modules[key]=value
+with preview_imports(DIRECTORY):
+    c = load('writable_correctness', DIRECTORY / 'correctness_phase.py')
+    v = load('writable_correctness_verifier', DIRECTORY / 'offline/verify_correctness_phase.py')
+    x = load('writable_startup', DIRECTORY / 'execute_phase.py')
 
 
 class PhaseTests(unittest.TestCase):

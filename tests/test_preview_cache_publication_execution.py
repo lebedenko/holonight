@@ -1,18 +1,17 @@
 """Synthetic execution boundary checks; all process creation is forbidden."""
-import importlib.util
 from pathlib import Path
-import sys
 import os
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.dont_write_bytecode = True
+from preview_test_imports import preview_imports
+
 DIRECTORY = Path(__file__).resolve().parents[1] / 'tooling/preview-cache-publication'
-sys.path.insert(0, str(DIRECTORY))
-import evidence as e
-import run
+with preview_imports(DIRECTORY):
+    import evidence as e
+    import run
 
 
 class ExecutionEvidenceTests(unittest.TestCase):

@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from preview_publication_fixture import SOURCES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,14 +48,13 @@ class CachePublicationTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         (self.root / 'build').mkdir()
         self.q = self.root / 'qualification'
-        actual_q = p.e.Q
         for name in (p.e.SERVICE, p.e.RUNTIME):
             path = self.q / 'C/source' / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes((actual_q / 'C/source' / name).read_bytes())
+            path.write_bytes((SOURCES / Path(name).name).read_bytes())
         (self.q / 'C/source/extra.txt').write_text('unchanged source membership\n')
         (self.q / 'harness-source').mkdir()
-        (self.q / 'harness-source/reuse.cpp').write_bytes((actual_q / 'harness-source/reuse.cpp').read_bytes())
+        (self.q / 'harness-source/reuse.cpp').write_bytes((ROOT / 'tooling/preview-benchmark/reuse.cpp').read_bytes())
         fixture = self.root / '3200x2400.png'
         fixture.write_bytes(b'synthetic fixture, never decoded')
         inputs = dict(source=p.h.inventory(self.q / 'C/source'), harness=p.h.inventory(self.q / 'harness-source'),
