@@ -7,7 +7,6 @@ import math
 from pathlib import Path
 import statistics
 import sys
-from PIL import Image
 
 sys.dont_write_bytecode = True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -61,6 +60,8 @@ def summarize(raw):
 
 
 def verify(root):
+    from PIL import Image
+
     h.require(root in (c.OUTPUT,c.STOPPED_OUTPUT),'fixed evidence root')
     inventory=h.sealed(root)
     h.require(h.read(root/'binding.json')==c.prerequisite(),'provenance')

@@ -1,20 +1,17 @@
 """Independent blocked-record acceptance tests, with subprocess execution forbidden."""
-import importlib.util
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.dont_write_bytecode = True
+from preview_test_imports import preview_imports
+
 DIRECTORY = Path(__file__).resolve().parents[1] / 'tooling/preview-cache-publication'
-sys.path.insert(0, str(DIRECTORY))
-import evidence as e
-spec = importlib.util.spec_from_file_location('publication_offline_execution', DIRECTORY / 'offline/verify.py')
-v = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(v)
+with preview_imports(DIRECTORY):
+    import evidence as e
+    v = e.load('publication_offline_execution', DIRECTORY / 'offline/verify.py')
 
 
 class BlockedVerificationTests(unittest.TestCase):

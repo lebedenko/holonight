@@ -12,11 +12,12 @@ import unittest
 from unittest.mock import patch
 import zlib
 
-sys.dont_write_bytecode = True
-DIRECTORY = Path(__file__).resolve().parents[1] / 'tooling/preview-cache-publication'
-sys.path.insert(0, str(DIRECTORY))
-import execute as d
+from preview_publication_fixture import provider_build, publication_package
+from preview_test_imports import preview_imports
 
+DIRECTORY = Path(__file__).resolve().parents[1] / 'tooling/preview-cache-publication'
+with preview_imports(DIRECTORY):
+    import execute as d
 h, e, v = d.h, d.e, d.v
 
 
@@ -26,8 +27,17 @@ class DiagnosticTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(dir=e.ROOT / 'build')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name) / 'attempt'
-        self.built = e.ROOT / 'build/preview-cache-publication-native-20261117-01'
-        self.correctness = e.ROOT / 'build/preview-cache-publication-correctness-20261118-04'
+        self.built = provider_build(self.root.parent / 'built', h.write)
+        self.correctness = self.root.parent / 'correctness'
+        self.correctness.mkdir()
+        h.write(self.correctness / 'seal.json', {})
+        protocol = v.protocol()
+        harness = '\n'.join(before for before, _ in protocol['harness_insertions'])
+        harness += '\n  QThread::usleep(100);\n'
+        package = publication_package(self.root.parent / 'package', harness)
+        self.enterContext(patch.object(e, 'PACKAGE', package))
+        protocol['fixture_sha256'] = h.digest(package / '3200x2400.png')
+        self.enterContext(patch.object(v, 'protocol', return_value=protocol))
 
     def seal(self):
         values = h.inventory(self.root)
@@ -79,7 +89,7 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_blocked_correctness_cannot_authorize_execution(self):
         with self.assertRaisesRegex(ValueError, 'seal mismatch'):
-            v.prerequisite(self.built, e.ROOT / 'build/preview-cache-publication-correctness-20261118-03')
+            v.prerequisite(self.built, self.correctness)
 
     def test_missing_prerequisite_creates_no_attempt_or_authentication(self):
         with patch.object(d, 'validate_request'), patch.object(v, 'prerequisite', side_effect=ValueError('not qualified')), \

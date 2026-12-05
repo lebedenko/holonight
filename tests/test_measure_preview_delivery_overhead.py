@@ -278,6 +278,19 @@ class MeasurementTests(unittest.TestCase):
             for name in m.old.FIXTURES:
                 (fixtures / name).write_bytes(b'fixture')
             built, execution, report = [root / 'build' / n for n in ('native', 'execution', 'report')]
+
+            recipe = root / 'recipe'
+            recipe.mkdir()
+            commands = [
+                {'argv': ['cmake', '-B', str(recipe / variant / build_dir)]}
+                for variant in 'ABCD'
+                for build_dir in ('build/holonight-images', 'build/holonight-thumbnails',
+                                  'build/holonight-file-browser', 'reuse-harness')
+            ]
+            m.write(recipe / 'commands.json', commands)
+            m.write(recipe / 'evidence-hashes.json', {'commands.json': m.digest(recipe / 'commands.json')})
+            stack.enter_context(patch.object(m.old, 'NATIVE', recipe))
+
             runtime_root = root / 'run'
             runtime_root.mkdir()
             def bundle(base):
