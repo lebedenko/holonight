@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Explicit image preparation; normal acceptance runs use --network=none.
 FROM archlinux@sha256:eb8f6dcc89a38977c9735f10fcf6ae4afe496283e7008eb7a3420cdba31fbd04 AS base
-ARG ARCH_SNAPSHOT=2026/09/30
+ARG ARCH_SNAPSHOT=2026/11/27
 RUN printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$ARCH_SNAPSHOT" > /etc/pacman.d/mirrorlist \
     && pacman -Syyuu --noconfirm
 
@@ -26,5 +26,8 @@ RUN makepkg --noconfirm
 FROM full-base AS development
 COPY --from=qmarkdown-package /work/qmarkdown-package/qmarkdown-[0-9]*.pkg.tar.zst /tmp/
 RUN pacman -U --noconfirm /tmp/qmarkdown-[0-9]*.pkg.tar.zst \
-    && pacman -Q > /usr/share/holonight-ci-packages.txt
+    && pacman -Q > /usr/share/holonight-ci-packages.txt \
+    && awk '$1 ~ /^qt6-/ && $2 !~ /^6[.]12[.]1-/ { print; invalid = 1 } END { exit invalid }' \
+        /usr/share/holonight-ci-packages.txt \
+    && test -f /usr/lib/qt6/plugins/imageformats/libqgif.so
 WORKDIR /work

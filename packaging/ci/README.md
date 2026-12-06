@@ -1,8 +1,8 @@
 # Shared development and acceptance image
 
 Every component and the umbrella pins the same image in `scripts/ci/image.txt`.
-The current digest is the existing full Arch environment, dated 2026/09/30, including
-Clang 22, Qt 6.11, REUSE, testing tools and the separately packaged QMarkdown provider.
+The current digest is the existing full Arch environment, dated 2026/11/27, including
+Clang 23, Qt 6.12.1, REUSE, testing tools and the separately packaged QMarkdown provider.
 Native builds can use newer installed tools; container acceptance defines the gate.
 
 The umbrella checks image pins for every component declared in `.gitmodules`.
