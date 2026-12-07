@@ -21,7 +21,7 @@ CATALOG = {
                                               ('json-glib',)),
     'holonight-icons': Component(hooks=('icons',)),
     'holonight-images': Component(options=('HOLONIGHT_IMAGES_ISOLATED=ON',),
-                                  packages=('bubblewrap', 'libexif', 'libwebp', 'qt6-imageformats', 'kimageformats')),
+                                  packages=('bubblewrap', 'giflib', 'libexif', 'libwebp', 'qt6-imageformats', 'kimageformats')),
     'holonight-thumbnails': Component(('holonight-images',), ('HOLONIGHT_THUMBNAILS_ISOLATED=ON',)),
     'holonight-search': Component(packages=('sqlite',)),
     'holonight-file-browser': Component(('holonight-search', 'holonight-system-services', 'holonight-images',

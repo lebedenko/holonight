@@ -15,3 +15,11 @@ Verify the installed Images package and runtime bundle before staging Viewer
 against it. Integration checks need to cover exact frames, raw delay transport,
 finite and infinite playback, restart, end handling and cancellation during
 decode. Viewer changes belong to that subsequent milestone.
+
+## Installed provider milestone
+
+The [installed GIF session design](../../holonight-images/docs/sdd/isolated-gif-session/DESIGN.md)
+defines the Images API and local package acceptance. The umbrella installer
+declares `giflib` before building Images against host libraries. Images bundles
+and verifies that runtime library and advertises the GIF protocol capability.
+Viewer adoption follows provider staging and compatibility verification.
