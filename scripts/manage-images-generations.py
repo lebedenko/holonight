@@ -21,9 +21,9 @@ import subprocess
 import tempfile
 
 try:
-    from install_state import read_manifest
+    from install_state import digest, read_manifest
 except ModuleNotFoundError:
-    from scripts.install_state import read_manifest
+    from scripts.install_state import digest, read_manifest
 
 # The outer installer owns this protected journal and target-wide lock.
 JOURNAL = None
@@ -236,6 +236,51 @@ def verify(path, helper):
     if NAME.fullmatch(path.name) and path.name != name:
         raise ValueError(f'preserve modified generation: {path}')
     return name
+
+
+def verify_owned_generation(path):
+    """Check a published inventory independently of the incoming decoder protocol."""
+    chain(path)
+    manifest = path / 'manifest.json'
+    info = protected(manifest, False)
+    if stat.S_IMODE(info.st_mode) != 0o644 or info.st_size > 65536:
+        raise ValueError(f'invalid generation manifest: {manifest}')
+    data = manifest.read_bytes()
+    if identity(data) != path.name:
+        raise ValueError(f'preserve modified generation: {path}')
+    document = json.loads(data)
+    records = document.get('files') if isinstance(document, dict) else None
+    if not isinstance(records, list) or not 0 < len(records) < 128 or document.get('version') != 1:
+        raise ValueError(f'invalid generation inventory: {manifest}')
+
+    files = {manifest}
+    directories = set()
+    total = info.st_size
+    for record in records:
+        name = record.get('path') if isinstance(record, dict) else None
+        if (not isinstance(name, str) or not name.startswith('usr/') or '\0' in name
+                or any(part in ('', '.', '..') for part in name.split('/'))):
+            raise ValueError(f'invalid generation inventory path: {manifest}')
+        file = path / name
+        if file in files:
+            raise ValueError(f'duplicate generation inventory path: {file}')
+        files.add(file)
+        for directory in file.parents:
+            if directory == path:
+                break
+            if directory not in directories:
+                chain(directory)
+                directories.add(directory)
+        info = protected(file, False)
+        total += info.st_size
+        mode = stat.S_IMODE(info.st_mode)
+        if (mode not in (0o644, 0o755) or mode != record.get('mode')
+                or info.st_size != record.get('size') or total > 128 * 1024 * 1024):
+            raise ValueError(f'invalid generation file attributes: {file}')
+        if digest(file) != record.get('sha256'):
+            raise ValueError(f'preserve modified generation file: {file}')
+    if set(path.rglob('*')) != files | directories:
+        raise ValueError(f'preserve unexpected generation entries: {path}')
 
 
 @contextlib.contextmanager
@@ -557,7 +602,10 @@ def manage(args):
         if current not in owned:
             raise ValueError('selector names an unowned generation')
     for name in owned:
-        verify(generation_root / name, args.helper)
+        if args.command in ('install', 'remove'):
+            verify_owned_generation(generation_root / name)
+        else:
+            verify(generation_root / name, args.helper)
     if args.command == 'validate':
         return
     if getattr(args, 'check', False):
@@ -608,7 +656,7 @@ def manage(args):
             raise ValueError('missing current selector; explicitly roll back before upgrading')
         retired = next(name for name in owned if name != current)
         with lease(generation_root / retired, True):
-            verify(generation_root / retired, args.helper)
+            verify_owned_generation(generation_root / retired)
             journal_intent(record, data=(json.dumps([name for name in owned if name != retired]) + '\n').encode())
             remove_tree(generation_root / retired)
         owned.remove(retired)

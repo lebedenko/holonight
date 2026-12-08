@@ -1,8 +1,11 @@
 """Pure copy/publication tests; privileged lifecycle is exercised separately."""
 import importlib.util
+import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location('generations', Path(__file__).resolve().parents[1] /
                                             'scripts/manage-images-generations.py')
@@ -57,6 +60,32 @@ class GenerationCopy(unittest.TestCase):
                     self.fail('exclusive lease bypassed active reader')
         with generations.lease(self.source, exclusive=True):
             pass
+
+    def test_owned_generation_checks_legacy_inventory_without_decoder_protocol(self):
+        payload = b'legacy decoder'
+        data = json.dumps({'version': 1, 'sessionProtocol': 1, 'files': [{
+            'path': 'usr/libexec/holonight-images-helper', 'mode': 0o755,
+            'size': len(payload), 'sha256': hashlib.sha256(payload).hexdigest(),
+        }]}).encode()
+        generation = self.root / generations.identity(data)
+        helper = generation / 'usr/libexec/holonight-images-helper'
+        helper.parent.mkdir(parents=True)
+        helper.write_bytes(payload)
+        helper.chmod(0o755)
+        manifest = generation / 'manifest.json'
+        manifest.write_bytes(data)
+        manifest.chmod(0o644)
+        # The privileged lifecycle suite covers root ownership and ancestor modes.
+        with patch.object(generations, 'protected', side_effect=lambda path, directory=True: path.lstat()):
+            generations.verify_owned_generation(generation)
+            extra = generation / 'unexpected'
+            extra.touch()
+            with self.assertRaisesRegex(ValueError, 'unexpected generation entries'):
+                generations.verify_owned_generation(generation)
+            extra.unlink()
+            helper.write_bytes(b'x' * len(payload))
+            with self.assertRaisesRegex(ValueError, 'modified generation file'):
+                generations.verify_owned_generation(generation)
 
 
 if __name__ == '__main__':
