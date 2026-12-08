@@ -94,3 +94,20 @@ run. Subsequent selection checks and lease acquisitions had a median below
 stayed at or below 13 ms, while launch took 55–77 ms. The measured residual
 supports investigating launcher startup separately while preserving terminal
 cleanup verification.
+
+## SVG worker attachment timing outcome
+
+All capture checks passed across five paired runs of the original 36-SVG
+grid with a fresh cache and a managed runtime. Each of the 180 traced worker
+launches matched exactly one cgroup attachment event, and all ten runs
+delivered 36 textures and verified worker cleanup. With recording enabled,
+the median paired changes were −3.7% for first texture and −3.9% for full-grid
+delivery. Both absolute changes were below the 5% overhead threshold.
+
+The pre-attachment median exceeded the post-attachment median in every trial.
+Three post-attachment medians reached 3 ms and two fell below it. The decision
+rule requires all five medians to reach 3 ms for a parent wakeup prototype, or
+all five to fall below 3 ms with pre-attachment leading for a systemd scope
+startup investigation. The mixed result closes this round without selecting
+an optimization. Keep the current SVG worker launch path and hold both
+follow-ups.
