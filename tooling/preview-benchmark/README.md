@@ -381,3 +381,26 @@ nonzero because it cannot qualify; inspect its execution failures separately.
 Full runs also exit nonzero for numerical failures. Failed warm-ups invalidate
 qualification. Installation, lifecycle, resources and consumer evidence remain
 separate requirements. No corrected reference retroactively qualifies original A.
+
+
+## SVG thumbnail grid
+
+Configure this project in Release against the staged File Browser and Images
+packages with `-DBUILD_SVG_GRID=ON` and build the `preview-svg-grid` target. The
+probe accepts a fixture directory, an explicit runtime directory, and a cache
+phase (`cold`, `disk` or `memory`). The optional fourth argument `render-only`
+runs the isolated fixed-bound render control. Use a fresh cache for cold tests
+and warm it with a cold run before running the disk phase. The probe warms memory
+in the same process before measuring the memory phase.
+
+Run `python3 svg-grid.py configuration.json` on the host with the user systemd
+manager and strace. The configuration maps variant names under `variants` to
+a probe path, a runtime path, expected launch counts under `launches`, and
+optional `arguments` and `environment`. List `cold` before `disk` in
+`launches`. Use separate configurations for managed and mutable runtimes.
+The runner generates both SVG corpora and rotates variant order across five
+trials. A separate trace checks launch counts and cgroup removal. Supply an
+optional `fixtures` directory to reuse an existing copy of the original corpus.
+Run again with `--diagnostics` to collect timings for individual phases in a
+separate pass. Phase timings for worker operations include the protocol round
+trip and parent validation.

@@ -47,3 +47,12 @@ set(PREVIEW_DIAGNOSTIC_HEADER "" CACHE FILEPATH "Private overlay header, diagnos
 if(PREVIEW_DIAGNOSTIC_HEADER)
   target_compile_definitions(preview-benchmark PRIVATE PREVIEW_DIAGNOSTIC_HEADER="${PREVIEW_DIAGNOSTIC_HEADER}")
 endif()
+
+option(BUILD_SVG_GRID "Build the installed SVG grid latency probe" OFF)
+if(BUILD_SVG_GRID)
+  find_package(HolonightFileBrowser REQUIRED CONFIG COMPONENTS PreviewQuick)
+  find_package(HolonightImages REQUIRED CONFIG)
+  add_executable(preview-svg-grid svg-grid.cpp)
+  target_link_libraries(preview-svg-grid PRIVATE HolonightFileBrowser::PreviewQuick HolonightImages::Isolated)
+  target_compile_features(preview-svg-grid PRIVATE cxx_std_23)
+endif()
