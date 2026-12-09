@@ -41,8 +41,16 @@ atomic replacement of the whole ecosystem.
 modes, digests, paths, duplicate ownership, and non-directory ancestors. Install
 merges selected records with untouched records. Uninstall and obsolete cleanup
 retain original evidence for modified files, including repeated removal attempts.
+Deployment verification checks the files delivered by the current transaction.
 Directories may be shared and are removed only when empty. Symlinked ancestors
 are rejected for deployment and preserved during removal.
+
+The `holonightd` payload moves `holonight-agentd.service` from
+`/usr/lib/systemd/system` to `/usr/lib/systemd/user`. Normal obsolete-file cleanup
+retires the unchanged managed system unit. Local acceptance covers upgrades with
+unchanged, modified, and untracked copies of the old unit, plus uninstall of the
+new managed unit. See the [agent daemon usage guide](../holonightd/docs/holonight-agentd-usage.md)
+for per-account activation.
 
 A normal `task install` or `--resume` can replace untracked regular files and
 symlinks at exact staged destinations. Both HoloNight portal descriptors and the

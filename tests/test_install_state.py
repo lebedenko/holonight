@@ -194,13 +194,22 @@ class Deployment(unittest.TestCase):
     def test_obsolete_cleanup_and_uninstall_preserve_modified_executable(self):
         live = self.modified_payload()
         old = read_manifest(self.state / 'manifest.tsv')
-        upgrade = installer.new_transaction(self.root, self.state, ['holonight-viewer'], {}, False)
-        self.assertEqual(upgrade['actions'], [])
-        self.assertEqual(upgrade['manifest'], old)
+        replacement = self.payload / 'holonight-viewer/usr/bin/new-viewer'
+        replacement.write_text('new viewer')
+        self.incoming = inventory(self.payload / 'holonight-viewer', 'holonight-viewer', '1' * 40)
+        incoming = {name: row for name, row in self.incoming.items() if name != '/usr/bin/hn-viewer'}
+        upgrade = installer.new_transaction(self.root, self.state, ['holonight-viewer'], incoming, False,
+                                            self.payload)
+        self.assertEqual(upgrade['manifest']['/usr/bin/hn-viewer'], old['/usr/bin/hn-viewer'])
+        self.execute(upgrade)
+        self.assertEqual(live.read_text(), 'local executable')
+        installed = self.root / 'usr/bin/new-viewer'
+        self.assertEqual(installed.read_text(), 'new viewer')
         removal = installer.new_transaction(self.root, self.state, ['holonight-viewer'], {}, True)
         self.execute(removal)
         self.assertEqual(live.read_text(), 'local executable')
-        self.assertEqual(read_manifest(self.state / 'manifest.tsv'), old)
+        self.assertFalse(installed.exists())
+        self.assertEqual(read_manifest(self.state / 'manifest.tsv')['/usr/bin/hn-viewer'], old['/usr/bin/hn-viewer'])
 
     def test_repair_resume_rechecks_ownership_preserves_edits_and_does_not_recopy(self):
         live = self.modified_payload()

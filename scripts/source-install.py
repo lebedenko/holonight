@@ -576,9 +576,11 @@ def verify_deployment(root, transaction):
     """Verify selected installed files before declaring the deployment complete."""
     if transaction['removing']:
         return
+    # The manifest also retains ownership of modified obsolete files.
+    installed = {action['path'] for action in transaction['actions'] if action['intended'] is not None}
     revisions = {}
     for name, row in transaction['manifest'].items():
-        if row[0] not in transaction['selection'] or row[2] == 'd' or runtime_path(name):
+        if name not in installed or row[0] not in transaction['selection'] or row[2] == 'd' or runtime_path(name):
             continue
         if snapshot(root / name.lstrip('/')) != row_state(row):
             raise ValueError(f'deployment verification failed: {name}; retry with --resume')
