@@ -56,7 +56,7 @@ Publish providers before consumers that pin them, then update umbrella pins once
 
 ## Installing from source
 
-The umbrella can build every pinned production component in dependency order and install the completed result under
+The umbrella builds selected production components in dependency order and installs the completed result under
 `/usr`:
 
 ```sh
@@ -69,14 +69,15 @@ task install -- --resume
 task uninstall -- holonight-viewer
 ```
 
-Install shared QMarkdown 1.x separately before running the installer. The pinned Arch recipe is in
+On Arch, install shared QMarkdown 1.x before running the installer. The pinned recipe is in
 [packaging/qmarkdown](packaging/qmarkdown/README.md). The installer checks its library, CMake exports and QML
 metadata during component configuration; QMarkdown files remain owned by the package
 manager and survive umbrella uninstall. Native builds consume installed dependencies,
 using `CMAKE_PREFIX_PATH` for additional prefixes. Container acceptance automatically
 obtains pinned provider sources; configure and build never download packages.
 
-Explicit component names use current local checkouts, including dirty sources. Selecting a
+On Arch, explicit component names use current local checkouts, including dirty sources.
+Fedora checks umbrella pins for both default and explicit selections. Selecting a
 provider also prepares its installed dependents; it does not add absent applications.
 Multiple names are accepted. Scoped provider removal requires selecting its installed
 dependents too. Checks and refresh hooks follow the selection.
@@ -94,7 +95,7 @@ before for a scoped upgrade. Deployment approval covers replacing untracked regu
 files or symlinks at exact staged destinations. It also covers replacing locally
 modified executables in `/usr/bin/` and `/usr/libexec/` when the selected component
 already owns the path and the staged payload still ships it as an executable.
-The installer checks the target's pacman file inventory before proceeding and stops
+The installer checks the target's package file inventory before proceeding and stops
 if it cannot read the inventory or a package claims a candidate. Atomic replacement
 discards the previous entry without a backup. An identical untracked entry keeps
 its inode and enters the ownership manifest. Untracked `holonight.portal` and
@@ -121,11 +122,14 @@ For shell resource captures and the optional Release build with DWARF, see
 See [source installation design](docs/source-install-design.md) for locking,
 preparation, ownership and recovery contracts.
 
-The installer supports Arch Linux and Arch-derived distributions. It checks the pinned submodules, compiler, build
-tools, system packages, and Greeter account without installing packages. Builds run without privilege and every
-component is staged before the installer checks for collisions. Privilege is requested only when the completed stage
-is copied to `/usr` and caches are refreshed. The operation does not configure greetd, enable services, or create
-user configuration.
+On Arch Linux and Arch-derived distributions, preflight checks the pinned submodules,
+compiler, build tools, system packages and Greeter account. On Fedora 45 x86_64,
+the installer uses Fedora packages and native Qt. See [installing and upgrading on
+Fedora](docs/fedora-source-install.md) for the prerequisite prompt, supported
+sessions, greetd activation and migration checks.
+
+Builds run without privilege. Every component is staged before deployment
+approval. Service enablement and login manager activation remain explicit administrator actions.
 
 Icons require Python 3.10+ and the Arch package `hicolor-icon-theme` for the base fallback.
 Papirus and Breeze are optional fallback themes; they can be installed globally or in user icon paths

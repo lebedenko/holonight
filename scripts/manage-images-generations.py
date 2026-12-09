@@ -442,13 +442,16 @@ def run_locked(args):
             journal = getattr(args, 'transaction_journal', None)
             if journal is None:
                 raise ValueError('lock quarantine requires the umbrella durable transaction journal')
-            quarantine = Path(tempfile.mkdtemp(prefix='legacy-lock-quarantine-', dir=journal.parent))
+            quarantine_parent = journal.parent
+            if quarantine_parent.stat().st_dev != base.parent.stat().st_dev:
+                quarantine_parent = base.parent
+            quarantine = Path(tempfile.mkdtemp(prefix='legacy-lock-quarantine-', dir=quarantine_parent))
             evidence = [(path, path.lstat()) for path in reserved]
             atomic_file(quarantine / 'intent.json', (json.dumps([
                 {'path': str(path), 'device': info.st_dev, 'inode': info.st_ino, 'mode': info.st_mode,
                  'uid': info.st_uid, 'size': info.st_size, 'mtime_ns': info.st_mtime_ns, 'ctime_ns': info.st_ctime_ns}
                 for path, info in evidence]) + '\n').encode())
-            directory = os.open(journal.parent, os.O_RDONLY | os.O_DIRECTORY)
+            directory = os.open(quarantine_parent, os.O_RDONLY | os.O_DIRECTORY)
             os.fsync(directory)
             os.close(directory)
             for index, (path, before) in enumerate(evidence):
@@ -661,7 +664,10 @@ def manage(args):
             remove_tree(generation_root / retired)
         owned.remove(retired)
         atomic_file(record, (json.dumps(owned) + '\n').encode())
-    staging = Path(tempfile.mkdtemp(prefix='.staging-', dir=JOURNAL.parent if JOURNAL else generation_root))
+    # Keep journaled staging outside the runtime inventory and on the runtime
+    # filesystem. Fedora can mount /var separately from /usr.
+    staging_parent = base.parent if JOURNAL else generation_root
+    staging = Path(tempfile.mkdtemp(prefix='.staging-', dir=staging_parent))
     try:
         staging.chmod(0o755)
         copy_tree(args.source, staging)

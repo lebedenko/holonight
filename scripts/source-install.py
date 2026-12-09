@@ -3,6 +3,7 @@
 """Prepare native component payloads and explicitly deploy or resume them."""
 import argparse
 import configparser
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 
+import install_fedora
 from install_catalog import BASE_PACKAGES, CATALOG, select
 from install_state import (STATE, RUNTIME, ancestors, atomic, digest, inventory, lock,
                            manifest_text, parse_manifest, protected_ancestors, protected_copy, read_manifest, row_state, snapshot, sync)
@@ -49,7 +51,26 @@ def output(*args):
     return run(*args, stdout=subprocess.PIPE, text=True).stdout.strip()
 
 
+def distribution(release=Path('/etc/os-release')):
+    if not release.is_file():
+        if release == Path('/etc/os-release'):
+            raise ValueError('cannot read /etc/os-release')
+        return None
+    fields = dict(line.split('=', 1) for line in release.read_text().splitlines()
+                  if line.startswith(('ID=', 'ID_LIKE=')))
+    if fields.get('ID', '').strip('"\'') == 'fedora':
+        return 'fedora'
+    if any('arch' in value.lower() for value in fields.values()):
+        return 'arch'
+    return None
+
+
 def host_identity():
+    if distribution() == 'fedora':
+        packages = install_fedora.rpm_output(
+            run, '-qa', '--qf', '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH} %{INSTALLTID}\\n')
+        identity = [sorted(packages.splitlines()), vars(install_fedora.native_qt(output))]
+        return hashlib.sha256(json.dumps(identity, default=str, sort_keys=True).encode()).hexdigest()
     return hashlib.sha256(output('pacman', '-Q').encode()).hexdigest()
 
 
@@ -71,32 +92,48 @@ def source_identity(name):
     return {'revision': revision, 'identity': checksum.hexdigest(), 'dirty': bool(status)}
 
 
-def preflight(selection, pinned):
-    release = Path('/etc/os-release').read_text()
-    if not any('arch' in line.lower() for line in release.splitlines() if line.startswith(('ID=', 'ID_LIKE='))):
-        raise ValueError('source installation requires Arch Linux or an Arch-derived distribution')
+def preflight(selection, pinned, *, check=False, yes=False):
+    platform = distribution()
+    if platform not in ('arch', 'fedora'):
+        raise ValueError('source installation requires Arch Linux, an Arch derivative, or Fedora')
     if os.environ.get('HOLONIGHT_EXTERNAL_PREFIX'):
         raise ValueError('system deployment requires package-managed external libraries')
-    for tool in ('git', 'cmake', 'ninja', 'pkg-config', 'pacman', 'c++'):
+    if platform == 'fedora':
+        if not shutil.which('git'):
+            raise ValueError('missing required command: git')
+        for name in selection:
+            validate_pin(name, True)
+        install_fedora.prerequisites(run, ROOT, WORK, selection, check, yes)
+        install_fedora.native_qt(output)
+    manager = 'rpm' if platform == 'fedora' else 'pacman'
+    for tool in ('git', 'cmake', 'ninja', 'pkg-config', manager, 'c++'):
         if not shutil.which(tool):
             raise ValueError(f'missing required command: {tool}')
-    packages = set(BASE_PACKAGES)
-    for name in selection:
-        packages.update(CATALOG[name].packages)
-        if 'desktop' in CATALOG[name].hooks:
-            packages.add('desktop-file-utils')
-    run('pacman', '-T', *sorted(packages))
+    if platform == 'arch':
+        packages = set(BASE_PACKAGES)
+        for name in selection:
+            packages.update(CATALOG[name].packages)
+            if 'desktop' in CATALOG[name].hooks:
+                packages.add('desktop-file-utils')
+        run('pacman', '-T', *sorted(packages))
     run('c++', '-std=c++23', '-x', 'c++', '-fsyntax-only', '-',
         input='#include <expected>\nint main(){std::expected<int,int> v(1); return *v-1;}\n', text=True)
     if 'holonight-greeter' in selection:
-        run('getent', 'passwd', 'greeter', stdout=subprocess.DEVNULL)
-    for name in selection:
-        if not (ROOT / name / '.git').exists():
-            raise ValueError(f'component is not initialized: {name}')
-        if pinned:
-            expected = output('git', '-C', ROOT, 'ls-tree', 'HEAD', name).split()[2]
-            if output('git', '-C', ROOT / name, 'rev-parse', 'HEAD') != expected:
-                raise ValueError(f'{name} differs from the umbrella pin')
+        run('getent', 'passwd', 'greetd' if platform == 'fedora' else 'greeter', stdout=subprocess.DEVNULL)
+    if platform == 'arch':
+        for name in selection:
+            validate_pin(name, pinned)
+
+
+def validate_pin(name, pinned):
+    if not (ROOT / name / '.git').exists():
+        raise ValueError(f'component is not initialized: {name}')
+    if pinned:
+        entry = output('git', '-C', ROOT, 'ls-tree', 'HEAD', name).split()
+        if len(entry) < 3 or entry[:2] != ['160000', 'commit']:
+            raise ValueError(f'no umbrella pin for {name}')
+        if output('git', '-C', ROOT / name, 'rev-parse', 'HEAD') != entry[2]:
+            raise ValueError(f'{name} differs from the umbrella pin')
 
 
 def merge_prefix(payload, prefix):
@@ -148,6 +185,9 @@ def prepare(selection, args):
     atomic(attempt / 'status.json', json.dumps({'status': 'preparing', 'selection': selection}))
     host = host_identity()
     components = {}
+    qt = install_fedora.native_qt(output) if distribution() == 'fedora' else None
+    libdir = Path(output('rpm', '--eval', '%{_libdir}')).relative_to('/usr') if qt else Path('lib')
+    qml = Path('usr') / libdir / 'qt6/qml'
     for name in selection:
         source = ROOT / name
         identity = source_identity(name)
@@ -158,15 +198,21 @@ def prepare(selection, args):
         options = ['CMAKE_BUILD_TYPE=Release', 'CMAKE_INSTALL_PREFIX=/usr',
                    f'CMAKE_PREFIX_PATH={prefix}/usr', 'BUILD_TESTS=OFF', 'BUILD_TESTING=OFF',
                    'ENABLE_COVERAGE=OFF', *CATALOG[name].options]
+        if qt:
+            options += [f'CMAKE_INSTALL_LIBDIR={libdir}', f'Qt6_DIR={qt.cmake}',
+                        'CMAKE_POSITION_INDEPENDENT_CODE=ON']
+            qml_paths = f'{prefix / qml};{qt.qml}'
+        else:
+            qml_paths = str(prefix / qml)
         if name == 'holonight-shell':
             enabled = 'ON' if getattr(args, 'profile_shell', False) else 'OFF'
             options.append(f'HOLONIGHT_SHELL_PROFILE_SYMBOLS={enabled}')
         if name == 'holonight-appearance-adapters':
             options += [f'HOLONIGHT_QT_DIR={prefix}/usr', f'HOLONIGHT_CONFIG_DIR={prefix}/usr']
-        if name in ('holonight-file-browser', 'holonight-viewer', 'holonight-files', 'xdg-desktop-portal-holonight'):
-            options += [f'QML_IMPORT_PATH={prefix}/usr/lib/qt6/qml']
+        if qt or name in ('holonight-file-browser', 'holonight-viewer', 'holonight-files', 'xdg-desktop-portal-holonight'):
+            options += [f'QML_IMPORT_PATH={qml_paths}']
         if name == 'holonight-ai':
-            options += [f'HOLONIGHT_QML_IMPORT_PATH={prefix}/usr/lib/qt6/qml']
+            options += [f'HOLONIGHT_QML_IMPORT_PATH={qml_paths}']
         if name == 'holonight-icons':
             run('python3', source / 'scripts/stage.py', '--destdir', payload)
             if shutil.which('gtk-update-icon-cache'):
@@ -189,7 +235,7 @@ def prepare(selection, args):
                 if not valid:
                     bundle = Path(tempfile.mkdtemp(prefix='runtime-', dir=build)) / 'bundle'
                     run('python3', source / 'scripts/prepare-isolated-runtime.py', '--helper',
-                        build / 'holonight-images-helper', '--plugins', '/usr/lib/qt6/plugins', '--output', bundle)
+                        build / 'holonight-images-helper', '--plugins', qt.plugins if qt else '/usr/lib/qt6/plugins', '--output', bundle)
                     # Keep failed/old bundles for diagnosis; the pointer is published only after verification.
                     atomic(build / 'installer-runtime.path', str(bundle))
                 elif (build / 'installer-runtime.path').exists():
@@ -199,6 +245,14 @@ def prepare(selection, args):
             run('cmake', '--install', build, destdir=payload)
         if source_identity(name) != identity:
             raise ValueError(f'source changed while preparing {name}; prepare again')
+        if qt:
+            if name == 'holonight-qt':
+                qml = install_fedora.qml_root(payload)
+            elif name == 'holonight-shell' and 'holonight-qt' not in selection:
+                qml = install_fedora.qml_root(Path('/'))
+            install_fedora.normalize_payload(payload, qt, qml, libdir)
+            if name == 'holonight-greeter':
+                install_fedora.configure_greeter(payload)
         rows = inventory(payload, name, identity['revision'])
         for path, row in rows.items():
             if path in current and (row[2] != 'd' or current[path][2:4] != row[2:4]):
@@ -285,7 +339,7 @@ def approved(args, selection):
     print('==> Deployment selection: ' + ', '.join(selection), flush=True)
     if args.command == 'install':
         print('==> Deployment may replace untracked files or symlinks at staged destinations '
-              'and modified managed executables after checking pacman ownership. '
+              'and modified managed executables after checking package ownership. '
               'Atomic replacement discards the old entry without a backup. '
               'Matching entries keep their inode.', flush=True)
     if not args.yes and input(f'Deploy prepared operation into {args.root}? [y/N] ').lower() not in ('y', 'yes'):
@@ -293,6 +347,10 @@ def approved(args, selection):
 
 
 def check_replacement_ownership(root, transaction):
+    target_release = root / 'etc/os-release'
+    if distribution(target_release) == 'fedora' or (not target_release.exists() and distribution() == 'fedora'):
+        check_rpm_ownership(root, transaction)
+        return
     prior = transaction['previous_manifest']
     candidates = [action['path'] for action in transaction['actions']
                   if action.get('executable_repair')
@@ -318,6 +376,29 @@ def check_replacement_ownership(root, transaction):
     for name in candidates:
         if str(inventory_root / name.lstrip('/')) in claimed:
             raise ValueError(f'package-owned collision: {root / name.lstrip("/")}')
+
+
+def check_rpm_ownership(root, transaction):
+    candidates = {action['path'] for action in transaction['actions']
+                  if any(entry and entry[0] != 'd'
+                         for entry in (action['previous'], action['intended']))}
+    if not candidates:
+        return
+    try:
+        # RPM may treat a missing database as an empty inventory. Require its
+        # database directory to exist before any query against the target.
+        database = Path(output('rpm', '--eval', '%{_dbpath}'))
+        if not database.is_absolute() or not (root / database.relative_to('/') / 'rpmdb.sqlite').is_file():
+            raise ValueError(f'missing RPM database at {database}')
+        install_fedora.rpm_output(run, '--root', root, '--dbpath', database, '--verifydb',
+                                 executable='rpmdb')
+        files = install_fedora.rpm_output(run, '--root', root, '--dbpath', database,
+                                         '-qa', '--qf', '[%{FILENAMES}\\n]')
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise ValueError(f'cannot read RPM file inventory for {root}: {error}') from error
+    collision = candidates.intersection(files.splitlines())
+    if collision:
+        raise ValueError(f'package-owned collision: {root / min(collision).lstrip("/")}')
 
 
 def repairable_executable(name, prior, row, actual, selection):
@@ -411,6 +492,8 @@ def execute(root, state, transaction):
         payload = Path(transaction['attempt'])
         validate_prepared(payload, json.loads((payload / 'prepared.json').read_text()))
     images_step(root, state, transaction)
+    relabel = (root == Path('/') and not transaction['removing']
+               and distribution() == 'fedora' and Path('/sys/fs/selinux/enforce').exists())
     for index, action in enumerate(transaction['actions']):
         path = root / action['path'].lstrip('/')
         if root == Path('/'):
@@ -456,6 +539,10 @@ def execute(root, state, transaction):
             transaction['manifest'].pop(action['path'], None)
         transaction['done'].append(index)
         save_transaction(state, transaction)
+    if relabel:
+        paths = ''.join(action['path'] + '\0' for action in transaction['actions'] if action['intended'])
+        if paths:
+            run('restorecon', '-0', '-i', '-f', '-', input=paths, text=True)
     if transaction.get('attempt') and 'holonight-images' in transaction['selection'] and not transaction.get('images'):
         helper = Path(transaction['attempt']) / 'holonight-images' / RUNTIME.lstrip('/') / 'usr/libexec/holonight-images-helper'
         run(helper, '--verify-runtime', root / RUNTIME.lstrip('/'))
@@ -588,7 +675,10 @@ def refresh(root, selection, removing, state=None, transaction=None):
         if 'desktop' in hooks:
             commands.append(['update-desktop-database', '/usr/share/applications'])
             if shutil.which('kbuildsycoca6'):
-                commands.append(['env', 'XDG_MENU_PREFIX=arch-', 'kbuildsycoca6', '--noincremental'])
+                kde_cache = ['kbuildsycoca6', '--noincremental']
+                if distribution() == 'arch':
+                    kde_cache = ['env', 'XDG_MENU_PREFIX=arch-', *kde_cache]
+                commands.append(kde_cache)
         if 'greeter' in hooks and not removing:
             commands.append(['systemd-tmpfiles', '--create', 'holonight-greeter.conf'])
     for command in commands:
@@ -623,10 +713,10 @@ def main():
         deploy(args)
         return
     if args.command == 'uninstall':
-        if args.root == Path('/') and os.geteuid() != 0:
+        if not args.check and args.root == Path('/') and os.geteuid() != 0:
             os.execvp('sudo', ['sudo', 'python3', str(Path(__file__).resolve()), *sys.argv[1:]])
         state = args.root / STATE
-        with lock(state, protected=args.root == Path('/')):
+        with (nullcontext() if args.check else lock(state, protected=args.root == Path('/'))):
             previous = read_manifest(state / 'manifest.tsv')
             transaction = pending(state)
             if args.resume and transaction and transaction['removing']:
@@ -654,7 +744,7 @@ def main():
                 save_transaction(state, transaction)
             execute(args.root, state, transaction)
         return
-    with lock(WORK):
+    with (nullcontext() if args.check else lock(WORK)):
         if args.resume:
             if args.components:
                 raise ValueError('--resume uses the saved selection; omit component names')
@@ -665,11 +755,21 @@ def main():
             validate_prepared(attempt, record)
         else:
             old = read_manifest(args.root / STATE / 'manifest.tsv')
-            selection = select(args.components, {row[0] for row in old.values() if row[2] != 'd'})
+            names = args.components
+            fedora = distribution() == 'fedora'
+            if fedora:
+                if 'holonight-pkg-manager' in names:
+                    raise ValueError('HoloNight Packages is Arch-only (requires libalpm)')
+                if not names:
+                    print('==> HoloNight Packages is Arch-only (requires libalpm); Hyprlock is opt-in on Fedora')
+                    names = [name for name in CATALOG if name not in ('holonight-pkg-manager', 'holonight-hyprlock')]
+            selection = select(names, {row[0] for row in old.values() if row[2] != 'd'})
+            if fedora:
+                selection = [name for name in selection if name != 'holonight-pkg-manager']
             if args.profile_shell and 'holonight-shell' not in selection:
                 raise ValueError('--profile-shell requires holonight-shell in the install selection')
             print('==> Expanded selection: ' + ', '.join(selection), flush=True)
-            preflight(selection, pinned=not args.components)
+            preflight(selection, pinned=not args.components, check=args.check, yes=args.yes)
             for provider in {dep for name in selection for dep in CATALOG[name].dependencies} - set(selection):
                 provider_rows = {p: r for p, r in old.items() if r[0] == provider and r[2] != 'd'}
                 for path, row in provider_rows.items():
@@ -682,6 +782,10 @@ def main():
             attempt, record = prepare(selection, args)
         for name, component in record['components'].items():
             print(f"==> Prepared {name}: {component['revision']}" + (' (dirty checkout)' if component['dirty'] else ''), flush=True)
+        if args.check:
+            return
+        if args.root == Path('/') and distribution() == 'fedora':
+            install_fedora.report_shadows(record)
         if args.resume:
             print('==> Resuming saved payloads; checkout changes are not rebuilt.', flush=True)
         approved(args, record['selection'])
@@ -719,7 +823,10 @@ def deploy(args):
     state = args.root / STATE
     with lock(state, protected=args.root == Path('/')):
         old = read_manifest(state / 'manifest.tsv')
-        expanded = select(record['selection'], {r[0] for r in old.values() if r[2] != 'd'})
+        installed = {r[0] for r in old.values() if r[2] != 'd'}
+        if distribution() == 'fedora':
+            installed.discard('holonight-pkg-manager')
+        expanded = select(record['selection'], installed)
         if expanded != record['selection']:
             raise ValueError('installed dependents changed since preparation; prepare again')
         transaction = pending(state)

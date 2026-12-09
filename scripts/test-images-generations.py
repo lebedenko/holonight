@@ -124,8 +124,8 @@ def exercise(helper):
         injected.write_bytes(b'unowned')
         try:
             generations.run(args)
-        except subprocess.CalledProcessError:
-            pass
+        except ValueError as error:
+            assert 'unexpected generation entries' in str(error)
         else:
             raise AssertionError('unowned resource was removed')
         assert injected.exists()
@@ -185,7 +185,8 @@ def exercise(helper):
         # publication failures without adopting unrelated output.
         retry = root / 'retry'
         retry_manifest = root / 'retry.tsv'
-        journal = root / 'retry-journal.json'
+        journal = root / 'installer-state' / 'retry-journal.json'
+        journal.parent.mkdir(mode=0o755)
         retry_args = SimpleNamespace(runtime=retry, source=source, helper=helper, command='install',
                                      generation=None, maintenance_migrate=False, ownership_manifest=retry_manifest,
                                      transaction_journal=journal, check=False)
@@ -207,6 +208,7 @@ def exercise(helper):
         version(7)
         publish = generations.publish
         def interrupt_publication(stage, destination):
+            assert stage.parent == retry.parent
             publish(stage, destination)
             raise InterruptedError('injected after generation publication')
         with patch.object(generations, 'publish', side_effect=interrupt_publication):

@@ -312,7 +312,7 @@ class Deployment(unittest.TestCase):
         fixture = Path(self.temporary.name)
         scripts = fixture / 'scripts'
         scripts.mkdir(exist_ok=True)
-        for filename in ('install.sh', 'source-install.py', 'install_state.py', 'install_catalog.py'):
+        for filename in ('install.sh', 'source-install.py', 'install_state.py', 'install_catalog.py', 'install_fedora.py'):
             shutil.copy2(SCRIPTS / filename, scripts)
         work = fixture / '.source-install'
         work.mkdir(exist_ok=True)

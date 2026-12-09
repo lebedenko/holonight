@@ -1,60 +1,60 @@
 [submodule "holonight-qt"]
 	path = holonight-qt
-	url = git@github.com:lebedenko/holonight-qt.git
+	url = https://github.com/lebedenko/holonight-qt.git
 [submodule "holonight-shell"]
 	path = holonight-shell
-	url = git@github.com:lebedenko/holonight-shell.git
+	url = https://github.com/lebedenko/holonight-shell.git
 [submodule "holonight-icons"]
 	path = holonight-icons
-	url = git@github.com:lebedenko/holonight-icons.git
+	url = https://github.com/lebedenko/holonight-icons.git
 [submodule "holonight-ai"]
 	path = holonight-ai
-	url = git@github.com:lebedenko/holonight-ai.git
+	url = https://github.com/lebedenko/holonight-ai.git
 [submodule "holonight-pkg-manager"]
 	path = holonight-pkg-manager
-	url = git@github.com:lebedenko/holonight-pkg-manager.git
+	url = https://github.com/lebedenko/holonight-pkg-manager.git
 [submodule "holonight-settings"]
 	path = holonight-settings
-	url = git@github.com:lebedenko/holonight-settings.git
+	url = https://github.com/lebedenko/holonight-settings.git
 [submodule "holonightd"]
 	path = holonightd
-	url = git@github.com:lebedenko/holonightd.git
+	url = https://github.com/lebedenko/holonightd.git
 [submodule "holonight-appearance-adapters"]
 	path = holonight-appearance-adapters
-	url = git@github.com:lebedenko/holonight-appearance-adapters.git
+	url = https://github.com/lebedenko/holonight-appearance-adapters.git
 [submodule "holonight-config"]
 	path = holonight-config
-	url = git@github.com:lebedenko/holonight-config.git
+	url = https://github.com/lebedenko/holonight-config.git
 [submodule "holonight-greeter"]
 	path = holonight-greeter
-	url = git@github.com:lebedenko/holonight-greeter.git
+	url = https://github.com/lebedenko/holonight-greeter.git
 [submodule "holonight-system-services"]
 	path = holonight-system-services
-	url = git@github.com:lebedenko/holonight-system-services.git
+	url = https://github.com/lebedenko/holonight-system-services.git
 [submodule "holonight-hyprlock"]
 	path = holonight-hyprlock
-	url = git@github.com:lebedenko/holonight-hyprlock.git
+	url = https://github.com/lebedenko/holonight-hyprlock.git
 [submodule "holonight-viewer"]
 	path = holonight-viewer
-	url = git@github.com:lebedenko/holonight-viewer.git
+	url = https://github.com/lebedenko/holonight-viewer.git
 [submodule "holonight-files"]
 	path = holonight-files
-	url = git@github.com:lebedenko/holonight-files.git
+	url = https://github.com/lebedenko/holonight-files.git
 [submodule "holonight-images"]
 	path = holonight-images
-	url = git@github.com:lebedenko/holonight-images.git
+	url = https://github.com/lebedenko/holonight-images.git
 [submodule "holonight-thumbnails"]
 	path = holonight-thumbnails
-	url = git@github.com:lebedenko/holonight-thumbnails.git
+	url = https://github.com/lebedenko/holonight-thumbnails.git
 [submodule "holonight-search"]
 	path = holonight-search
-	url = git@github.com:lebedenko/holonight-search.git
+	url = https://github.com/lebedenko/holonight-search.git
 [submodule "xdg-desktop-portal-holonight"]
 	path = xdg-desktop-portal-holonight
-	url = git@github.com:lebedenko/xdg-desktop-portal-holonight.git
+	url = https://github.com/lebedenko/xdg-desktop-portal-holonight.git
 [submodule "holonight-file-browser"]
 	path = holonight-file-browser
-	url = git@github.com:lebedenko/holonight-file-browser.git
+	url = https://github.com/lebedenko/holonight-file-browser.git
 [submodule "holonight-screenshot"]
 	path = holonight-screenshot
-	url = git@github.com:lebedenko/holonight-screenshot.git
+	url = https://github.com/lebedenko/holonight-screenshot.git
