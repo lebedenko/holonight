@@ -13,6 +13,9 @@ The [final acceptance record](FINAL-ACCEPTANCE.md), [ledger](TASKS.md) and
 follow-up. Older pending/open statements below are dated history superseded by
 this closure; they must not restart the acceptance process.
 
+The [platform-theme style selection initiative](../automatic-quick-controls-platform-theme/README.md)
+tracks the subsequent change to automatic activation and the new acceptance results.
+
 ## Goal
 
 Make compatible third-party Qt 6 Quick applications use verified HoloNight control implementations in HoloNight
