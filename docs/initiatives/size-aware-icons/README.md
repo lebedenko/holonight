@@ -40,6 +40,16 @@ Ordinary Places and Devices names resolve to monochrome semantic artwork at 16â€
 
 The repository work packages are published and verified locally. The umbrella gitlinks pin their published revisions. The separate artwork replacement and final ecosystem checks remain open.
 
+## HiDPI lookup follow-up
+
+The [icon theme](../../../holonight-icons/README.md) generates relative `@2x` aliases
+and adds `@3x` aliases for Devices and Places at 16, 20, 22 and 24 logical pixels.
+The [Qt resolver](../../../holonight-qt/src/icons/iconthemeresolver.cpp) reads legacy
+`/.` sections literally so older themes retain their 2Ã— metadata. Either change
+can be installed first. Local integration checks exercise GTK 3 and GTK 4 with
+and without staged caches, plus the umbrella installer's ownership and uninstall
+path.
+
 ## Integration acceptance criteria
 
 - [x] Every repository work package has a published commit and passed local verification.
