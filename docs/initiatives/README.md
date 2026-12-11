@@ -24,7 +24,7 @@ tests, and commits.
 |---|---|---|---|
 | [Reproducible VM Acceptance](reproducible-vm-acceptance/README.md) | Draft | Unscheduled | Implementation deferred to a later session |
 | [GTK Visual Fidelity](gtk-visual-fidelity/README.md) | Draft | Low | Deferred until explicitly prioritized |
-| [Sidebar Extension Registration](sidebar-extension-registration/README.md) | Draft | Unscheduled | Daemon checkpoint and local sidebar acceptance passed |
+| [Sidebar Extension Registration](sidebar-extension-registration/README.md) | Draft | Unscheduled | Local Shell sidebar acceptance passed |
 
 - [Files refactoring and onboarding](files-holonight-alignment/README.md) — Accepted; Files published and pinned; final integration review pending.
 
