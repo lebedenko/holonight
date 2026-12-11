@@ -130,6 +130,7 @@ sessions, greetd activation and migration checks.
 
 Builds run without privilege. Every component is staged before deployment
 approval. Service enablement and login manager activation remain explicit administrator actions.
+See [known installation issues](docs/known-issues.md) for host configuration and recovery.
 
 Icons require Python 3.10+ and the Arch package `hicolor-icon-theme` for the base fallback.
 Papirus and Breeze are optional fallback themes; they can be installed globally or in user icon paths

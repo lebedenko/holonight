@@ -113,3 +113,21 @@ ExecStart after daemon-reload. A previous running helper inode is reported witho
 restarting it: package transactions must finish, and the helper normally exits
 60 seconds after becoming idle. Reopen GUI applications to load their newly
 installed code. A desktop-shell restart is not needed for helper activation.
+
+## Host configuration and administrator actions
+
+Arch `greetd` owns the `greeter` account declaration. Its vendor
+`/usr/lib/sysusers.d/greetd.conf` leaves the home unset in the observed
+`greetd 0.10.3-2` package, so sysusers defaults to `/`. Changing the vendor
+declaration would set a default for new accounts. Existing accounts require
+an explicit migration.
+
+Arch preflight warns when the Greeter is selected for the live root and the
+account home is `/`. A safe migration requires stopping greetd and ensuring
+the greeter account has no processes. Stopping the login manager can disrupt
+the session running the installer, and alternate-root installs must preserve
+host accounts. Login-manager activation, local PAM settings, and personal
+portal routing overrides are administrator or user actions. See
+[known installation issues](known-issues.md) for the supported procedures and
+the [Arch greetd package tracker](https://gitlab.archlinux.org/archlinux/packaging/packages/greetd/-/issues)
+for packaging reports.
