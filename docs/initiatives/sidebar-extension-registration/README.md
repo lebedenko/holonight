@@ -9,3 +9,12 @@ Local acceptance covers built-in navigation, loading a staged extension without 
 Desktop widgets and custom status extensions are future work.
 
 See the [Shell design and extension manifest](../../../holonight-shell/docs/sdd/sidebar-extension-registration/README.md).
+
+## Opening a registered tab
+
+The [Shell CLI guide](../../../holonight-shell/docs/sdd/sidebar-extension-registration/README.md)
+documents `holonight-shell --open-sidebar [tab-id]`. Outage Watch checks the
+shell's help before its tray activation calls the command with
+`outage-watch.schedule`. Build the shell with CLI support and enable the Outage
+Watch tab before testing tray activation. Verify locally with the sidebar
+closed and open, and check activation with an older or unavailable shell.
