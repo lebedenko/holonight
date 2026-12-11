@@ -83,6 +83,29 @@ exit "$status"
         self.assertIn('qt6-base', packages)
         self.assertNotIn('qt6-wayland', packages)
 
+    def test_arch_greeter_home_warning(self):
+        for selection, root, home, warns in (
+            (['holonight-greeter'], Path('/'), '/', True),
+            (['holonight-greeter'], Path('/'), '/var/lib/greeter', False),
+            ([SCREENSHOT], Path('/'), '/', False),
+            (['holonight-greeter'], self.root, '/', False),
+        ):
+            with (
+                self.subTest(selection=selection, root=root, home=home),
+                patch.object(installer, 'distribution', return_value='arch'),
+                patch.object(installer.shutil, 'which', return_value=True),
+                patch.object(installer, 'run'),
+                patch.object(installer, 'validate_pin'),
+                patch.object(installer, 'output', return_value=f'greeter:x:967:967::{home}:/bin/bash') as output,
+                redirect_stderr(io.StringIO()) as diagnostics,
+            ):
+                installer.preflight(selection, pinned=False, root=root)
+                self.assertEqual('has / as its home' in diagnostics.getvalue(), warns)
+                if selection == ['holonight-greeter'] and root == Path('/'):
+                    output.assert_called_once_with('getent', 'passwd', 'greeter')
+                else:
+                    output.assert_not_called()
+
     def test_missing_screenshot_package_blocks_preflight_and_command_replays(self):
         with patch.dict(os.environ, MISSING_PACKAGE='grim'):
             arguments = self.replay(self.screenshot_preflight, 127).decode().splitlines()

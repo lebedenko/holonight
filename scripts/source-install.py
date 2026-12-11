@@ -93,7 +93,7 @@ def source_identity(name):
     return {'revision': revision, 'identity': checksum.hexdigest(), 'dirty': bool(status)}
 
 
-def preflight(selection, pinned, *, check=False, yes=False):
+def preflight(selection, pinned, *, root=Path('/'), check=False, yes=False):
     platform = distribution()
     if platform not in ('arch', 'fedora'):
         raise ValueError('source installation requires Arch Linux, an Arch derivative, or Fedora')
@@ -120,7 +120,14 @@ def preflight(selection, pinned, *, check=False, yes=False):
     run('c++', '-std=c++23', '-x', 'c++', '-fsyntax-only', '-',
         input='#include <expected>\nint main(){std::expected<int,int> v(1); return *v-1;}\n', text=True)
     if 'holonight-greeter' in selection:
-        run('getent', 'passwd', 'greetd' if platform == 'fedora' else 'greeter', stdout=subprocess.DEVNULL)
+        if platform == 'arch' and root == Path('/'):
+            account = output('getent', 'passwd', 'greeter').split(':')
+            if len(account) == 7 and account[5] == '/':
+                print('warning: the greeter account has / as its home. Configure a private, '
+                      'greeter-owned /var/lib/greeter before enabling HoloNight Greeter in greetd.',
+                      file=sys.stderr)
+        else:
+            run('getent', 'passwd', 'greetd' if platform == 'fedora' else 'greeter', stdout=subprocess.DEVNULL)
     if platform == 'arch':
         for name in selection:
             validate_pin(name, pinned)
@@ -780,7 +787,7 @@ def main():
             if args.profile_shell and 'holonight-shell' not in selection:
                 raise ValueError('--profile-shell requires holonight-shell in the install selection')
             print('==> Expanded selection: ' + ', '.join(selection), flush=True)
-            preflight(selection, pinned=not args.components, check=args.check, yes=args.yes)
+            preflight(selection, pinned=not args.components, root=args.root, check=args.check, yes=args.yes)
             for provider in {dep for name in selection for dep in CATALOG[name].dependencies} - set(selection):
                 provider_rows = {p: r for p, r in old.items() if r[0] == provider and r[2] != 'd'}
                 for path, row in provider_rows.items():
