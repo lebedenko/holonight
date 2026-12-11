@@ -22,6 +22,7 @@ from install_state import (STATE, RUNTIME, ancestors, atomic, digest, inventory,
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / '.source-install'
 PORTAL_BUS = 'org.freedesktop.impl.portal.desktop.holonight'
+PORTAL_UNIT = 'xdg-desktop-portal-holonight.service'
 PORTAL_EXECUTABLE = '/usr/libexec/xdg-desktop-portal-holonight'
 PORTAL_DESCRIPTORS = {
     '/usr/share/xdg-desktop-portal/portals/holonight.portal': ('FileChooser', 'Settings', 'Screenshot'),
@@ -291,7 +292,7 @@ def prepare(selection, args):
 
 
 def validate_portal(payload):
-    def read_entry(relative, section):
+    def read_entry(relative, *sections):
         path = payload / relative.lstrip('/')
         if not path.is_file() or path.is_symlink():
             raise ValueError(f'missing regular portal entry: {relative}')
@@ -301,24 +302,32 @@ def validate_portal(payload):
             parser.read_string(path.read_text(encoding='utf-8'), source=relative)
         except configparser.Error as error:
             raise ValueError(f'invalid portal entry: {relative}: {error}') from error
-        if parser.sections() != [section] or parser.defaults():
+        if parser.sections() != list(sections) or parser.defaults():
             raise ValueError(f'invalid portal entry section: {relative}')
-        return parser[section]
+        return parser
 
     executable = payload / PORTAL_EXECUTABLE.lstrip('/')
     if not executable.is_file() or executable.is_symlink() or not executable.stat().st_mode & 0o111:
         raise ValueError(f'missing regular portal executable: {PORTAL_EXECUTABLE}')
     for relative, interfaces in PORTAL_DESCRIPTORS.items():
-        entry = read_entry(relative, 'portal')
+        entry = read_entry(relative, 'portal')['portal']
         advertised = entry.get('Interfaces', '').removesuffix(';').split(';')
         expected = [f'org.freedesktop.impl.portal.{name}' for name in interfaces]
         if entry.get('DBusName') != PORTAL_BUS or sorted(advertised) != sorted(expected):
             raise ValueError(f'incorrect portal bus name or interfaces: {relative}')
     relative = f'/usr/share/dbus-1/services/{PORTAL_BUS}.service'
-    service = read_entry(relative, 'D-BUS Service')
-    if (service.get('Name') != PORTAL_BUS or 'SystemdService' in service
+    service = read_entry(relative, 'D-BUS Service')['D-BUS Service']
+    if (service.get('Name') != PORTAL_BUS or service.get('SystemdService') != PORTAL_UNIT
             or service.get('Exec') not in (PORTAL_EXECUTABLE, f'"{PORTAL_EXECUTABLE}"')):
         raise ValueError(f'incorrect portal activation service: {relative}')
+    relative = f'/usr/lib/systemd/user/{PORTAL_UNIT}'
+    unit = read_entry(relative, 'Unit', 'Service')
+    if (unit['Unit'].get('PartOf') != 'graphical-session.target'
+            or unit['Unit'].get('After') != 'graphical-session.target'
+            or unit['Service'].get('Type') != 'dbus'
+            or unit['Service'].get('BusName') != PORTAL_BUS
+            or unit['Service'].get('ExecStart') not in (PORTAL_EXECUTABLE, f'"{PORTAL_EXECUTABLE}"')):
+        raise ValueError(f'incorrect portal user unit: {relative}')
 
 
 def validate_prepared(attempt, record):

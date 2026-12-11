@@ -25,6 +25,7 @@ PORTAL = 'xdg-desktop-portal-holonight'
 DESCRIPTOR = '/usr/share/xdg-desktop-portal/portals/holonight.portal'
 ACCESS = '/usr/share/xdg-desktop-portal/portals/holonight-access.portal'
 SERVICE = '/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.holonight.service'
+UNIT = '/usr/lib/systemd/user/xdg-desktop-portal-holonight.service'
 EXECUTABLE = '/usr/libexec/xdg-desktop-portal-holonight'
 SCREENSHOT_INTERFACE = 'org.freedesktop.impl.portal.Screenshot;'
 
@@ -32,7 +33,7 @@ SCREENSHOT_INTERFACE = 'org.freedesktop.impl.portal.Screenshot;'
 def write_portal_payload(stage):
     packaging = SCRIPTS.parent / PORTAL / 'packaging'
     for relative, source in ((DESCRIPTOR, 'holonight.portal'), (ACCESS, 'holonight-access.portal'),
-                             (SERVICE, Path(SERVICE).name + '.in')):
+                             (SERVICE, Path(SERVICE).name + '.in'), (UNIT, Path(UNIT).name + '.in')):
         path = stage / relative.lstrip('/')
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text((packaging / source).read_text()
@@ -62,6 +63,13 @@ class PortalPayload(unittest.TestCase):
                 (ACCESS, None, None),
                 (SERVICE, 'desktop.holonight', 'desktop.other'),
                 (SERVICE, EXECUTABLE, '/usr/bin/other'),
+                (SERVICE, 'SystemdService=', 'OtherService='),
+                (UNIT, 'Type=dbus', 'Type=simple'),
+                (UNIT, 'After=', 'Before='),
+                (UNIT, 'PartOf=', 'Wants='),
+                (UNIT, 'desktop.holonight', 'desktop.other'),
+                (UNIT, EXECUTABLE, '/usr/bin/other'),
+                (UNIT, None, None),
                 (EXECUTABLE, None, None)):
             with self.subTest(relative=relative, old=old, new=new), tempfile.TemporaryDirectory() as directory:
                 stage = Path(directory)
