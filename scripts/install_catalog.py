@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Source installer components, in provider order; CMake enforces package versions."""
 from dataclasses import dataclass
+import shutil
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,7 @@ CATALOG = {
                              ('layer-shell-qt', 'kconfig'), ('libraries',)),
     'holonight-appearance-adapters': Component(('holonight-qt', 'holonight-config'), ('BUILD_GTK_PROBES=OFF',),
                                               ('json-glib',)),
+    'holonight-wallpapers': Component(),
     'holonight-icons': Component(hooks=('icons',)),
     'holonight-images': Component(options=('HOLONIGHT_IMAGES_ISOLATED=ON',),
                                   packages=('bubblewrap', 'giflib', 'libexif', 'libwebp', 'qt6-imageformats', 'kimageformats')),
@@ -51,6 +53,17 @@ CATALOG = {
 }
 BASE_PACKAGES = ('base-devel', 'cmake', 'ninja', 'git', 'pkgconf', 'python', 'qt6-base',
                  'qt6-declarative', 'qt6-svg', 'wayland', 'wayland-protocols', 'nlohmann-json')
+
+
+def stage_wallpapers(source, destination):
+    collection = source / 'wallpapers'
+    for image in sorted(collection.rglob('*.png')):
+        if image.is_symlink() or not image.is_file():
+            continue
+        target = destination / image.relative_to(collection)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(image, target)
+        target.chmod(0o644)
 
 
 def select(names, installed, removing=False):

@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 import install_fedora
-from install_catalog import BASE_PACKAGES, CATALOG, select
+from install_catalog import ASSET_ONLY_SUBMODULES, BASE_PACKAGES, CATALOG, select, stage_wallpapers
 from install_state import (STATE, RUNTIME, ancestors, atomic, digest, inventory, lock,
                            manifest_text, parse_manifest, protected_ancestors, protected_copy, read_manifest, row_state, snapshot, sync)
 
@@ -66,11 +66,13 @@ def distribution(release=Path('/etc/os-release')):
     return None
 
 
-def host_identity():
+def host_identity(selection=()):
     if distribution() == 'fedora':
         packages = install_fedora.rpm_output(
             run, '-qa', '--qf', '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH} %{INSTALLTID}\\n')
-        identity = [sorted(packages.splitlines()), vars(install_fedora.native_qt(output))]
+        identity = [sorted(packages.splitlines())]
+        if not selection or set(selection) - set(ASSET_ONLY_SUBMODULES):
+            identity.append(vars(install_fedora.native_qt(output)))
         return hashlib.sha256(json.dumps(identity, default=str, sort_keys=True).encode()).hexdigest()
     return hashlib.sha256(output('pacman', '-Q').encode()).hexdigest()
 
@@ -99,6 +101,13 @@ def preflight(selection, pinned, *, root=Path('/'), check=False, yes=False):
         raise ValueError('source installation requires Arch Linux, an Arch derivative, or Fedora')
     if os.environ.get('HOLONIGHT_EXTERNAL_PREFIX'):
         raise ValueError('system deployment requires package-managed external libraries')
+    if selection and not set(selection) - set(ASSET_ONLY_SUBMODULES):
+        for tool in ('git', 'rpm' if platform == 'fedora' else 'pacman'):
+            if not shutil.which(tool):
+                raise ValueError(f'missing required command: {tool}')
+        for name in selection:
+            validate_pin(name, pinned or platform == 'fedora')
+        return
     if platform == 'fedora':
         if not shutil.which('git'):
             raise ValueError('missing required command: git')
@@ -191,9 +200,10 @@ def prepare(selection, args):
     current = {}
     attempt = Path(tempfile.mkdtemp(prefix='prepared-', dir=WORK))
     atomic(attempt / 'status.json', json.dumps({'status': 'preparing', 'selection': selection}))
-    host = host_identity()
+    host = host_identity(selection)
     components = {}
-    qt = install_fedora.native_qt(output) if distribution() == 'fedora' else None
+    qt = (install_fedora.native_qt(output)
+          if distribution() == 'fedora' and set(selection) - set(ASSET_ONLY_SUBMODULES) else None)
     libdir = Path(output('rpm', '--eval', '%{_libdir}')).relative_to('/usr') if qt else Path('lib')
     qml = Path('usr') / libdir / 'qt6/qml'
     for name in selection:
@@ -221,7 +231,9 @@ def prepare(selection, args):
             options += [f'QML_IMPORT_PATH={qml_paths}']
         if name == 'holonight-ai':
             options += [f'HOLONIGHT_QML_IMPORT_PATH={qml_paths}']
-        if name == 'holonight-icons':
+        if name == 'holonight-wallpapers':
+            stage_wallpapers(source, payload / 'usr/share/backgrounds/holonight')
+        elif name == 'holonight-icons':
             run('python3', source / 'scripts/stage.py', '--destdir', payload)
             if shutil.which('gtk-update-icon-cache'):
                 for theme in ('HoloNight', 'HoloNight-Dark'):
@@ -253,7 +265,7 @@ def prepare(selection, args):
             run('cmake', '--install', build, destdir=payload)
         if source_identity(name) != identity:
             raise ValueError(f'source changed while preparing {name}; prepare again')
-        if qt:
+        if qt and name not in ASSET_ONLY_SUBMODULES:
             if name == 'holonight-qt':
                 qml = install_fedora.qml_root(payload)
             elif name == 'holonight-shell' and 'holonight-qt' not in selection:
@@ -288,7 +300,7 @@ def prepare(selection, args):
             components[name]['bundle_inputs'] = bundle_key
     if 'xdg-desktop-portal-holonight' in selection:
         validate_portal(attempt / 'xdg-desktop-portal-holonight')
-    if host_identity() != host:
+    if host_identity(selection) != host:
         raise ValueError('host packages changed during preparation; prepare again')
     record = {'selection': selection, 'host': host, 'components': components, 'root': str(args.root),
               'protected_images': args.protected_images_runtime or args.root == Path('/'),
@@ -338,7 +350,7 @@ def validate_portal(payload):
 
 
 def validate_prepared(attempt, record):
-    if host_identity() != record['host']:
+    if host_identity(record.get('selection', ())) != record['host']:
         raise ValueError('host dependencies changed; run install again without --resume to prepare again')
     for name, component in record['components'].items():
         actual = inventory(attempt / name, name, component['revision'])

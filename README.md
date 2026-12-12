@@ -11,6 +11,7 @@ implementation stays in the component repositories.
 | `holonight-qt` | Shared Qt/QML design system and reusable primitives | Pinned submodule |
 | `holonight-shell` | Desktop shell and system surfaces | Pinned submodule |
 | `holonight-icons` | Shared icon assets | Pinned submodule |
+| `holonight-wallpapers` | Desktop wallpaper collection | Pinned submodule |
 | `holonight-config` | Toolkit-neutral shared configuration contracts | Pinned submodule |
 | `holonight-appearance-adapters` | Toolkit-neutral and GTK desktop appearance adapters | Pinned submodule |
 | `holonight-ai` | AI desktop application | Pinned submodule |
@@ -131,6 +132,14 @@ sessions, greetd activation and migration checks.
 Builds run without privilege. Every component is staged before deployment
 approval. Service enablement and login manager activation remain explicit administrator actions.
 See [known installation issues](docs/known-issues.md) for host configuration and recovery.
+
+The default install on Arch and Fedora includes the HoloNight wallpaper collection.
+To install or remove just the collection, use `task install -- holonight-wallpapers`
+or `task uninstall -- holonight-wallpapers`. The installer preserves the PNGs'
+relative paths under `/usr/share/backgrounds/holonight/`. Administrators can
+add images under `/usr/local/share/backgrounds/holonight/`. The **HoloNight**
+entry in **Change Wallpaper** scans both trees recursively and displays their
+images together. See the [Settings wallpaper picker documentation](holonight-settings/README.md#wallpaper-picker).
 
 Icons require Python 3.10+ and the Arch package `hicolor-icon-theme` for the base fallback.
 Papirus and Breeze are optional fallback themes; they can be installed globally or in user icon paths

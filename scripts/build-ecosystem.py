@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from install_catalog import CATALOG
+from install_catalog import CATALOG, stage_wallpapers
 
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = list(CATALOG)
@@ -43,6 +43,9 @@ def main():
     for name in ORDER:
         source = ROOT / name
         build = ROOT / 'build/integration' / name
+        if name == 'holonight-wallpapers':
+            stage_wallpapers(source, prefix / 'share/backgrounds/holonight')
+            continue
         if name == 'holonight-icons':
             run('python3', source / 'scripts/build.py', env=env)
             if args.tests:
