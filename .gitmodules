@@ -61,3 +61,6 @@
 [submodule "holonight-wallpapers"]
 	path = holonight-wallpapers
 	url = https://github.com/lebedenko/holonight-wallpapers.git
+[submodule "holonight-grub"]
+	path = holonight-grub
+	url = https://github.com/lebedenko/holonight-grub.git

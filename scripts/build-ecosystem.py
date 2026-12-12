@@ -7,10 +7,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from install_catalog import CATALOG, stage_wallpapers
+from install_catalog import CATALOG, DESKTOP_COMPONENTS, stage_wallpapers
 
 ROOT = Path(__file__).resolve().parents[1]
-ORDER = list(CATALOG)
+ORDER = list(DESKTOP_COMPONENTS)
 
 
 def run(*args, **kwargs):

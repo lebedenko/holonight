@@ -15,7 +15,8 @@ import sys
 import tempfile
 
 import install_fedora
-from install_catalog import ASSET_ONLY_SUBMODULES, BASE_PACKAGES, CATALOG, select, stage_wallpapers
+from install_catalog import (ASSET_ONLY_SUBMODULES, BASE_PACKAGES, CATALOG, DESKTOP_COMPONENTS,
+                             GRUB, select, stage_wallpapers)
 from install_state import (STATE, RUNTIME, ancestors, atomic, digest, inventory, lock,
                            manifest_text, parse_manifest, protected_ancestors, protected_copy, read_manifest, row_state, snapshot, sync)
 
@@ -95,12 +96,42 @@ def source_identity(name):
     return {'revision': revision, 'identity': checksum.hexdigest(), 'dirty': bool(status)}
 
 
+def grub_prerequisites(platform):
+    imagemagick = 'ImageMagick' if platform == 'fedora' else 'imagemagick'
+    tools = {
+        ('python3',): ('python', 'python3'),
+        ('inkscape',): ('inkscape', 'inkscape'),
+        ('grub-mkfont', 'grub2-mkfont'): ('grub', 'grub2-tools-extra'),
+        ('grub-script-check', 'grub2-script-check'): ('grub', 'grub2-tools'),
+    }
+    missing = []
+    for commands, packages in tools.items():
+        if not any(shutil.which(command) for command in commands):
+            missing.append(f'{" or ".join(commands)} (package {packages[platform == "fedora"]})')
+    if not shutil.which('magick') or not output('magick', '-version').startswith('Version: ImageMagick 7.'):
+        missing.append(f'magick from ImageMagick 7 (package {imagemagick})')
+    if missing:
+        raise ValueError(f'{GRUB} prerequisites on {platform}: ' + ', '.join(missing))
+
+
+def stage_grub(source, work, payload):
+    theme = work / 'theme'
+    archive = payload / 'usr/share/holonight-grub/holonight-grub.tar.gz'
+    archive.parent.mkdir(parents=True)
+    run('python3', source / 'scripts/build.py', theme, '--bundled-only')
+    run('python3', source / 'tests/check.py', theme)
+    run('python3', source / 'scripts/package.py', theme, archive)
+    archive.chmod(0o644)
+
+
 def preflight(selection, pinned, *, root=Path('/'), check=False, yes=False):
     platform = distribution()
     if platform not in ('arch', 'fedora'):
         raise ValueError('source installation requires Arch Linux, an Arch derivative, or Fedora')
     if os.environ.get('HOLONIGHT_EXTERNAL_PREFIX'):
         raise ValueError('system deployment requires package-managed external libraries')
+    if GRUB in selection:
+        grub_prerequisites(platform)
     if selection and not set(selection) - set(ASSET_ONLY_SUBMODULES):
         for tool in ('git', 'rpm' if platform == 'fedora' else 'pacman'):
             if not shutil.which(tool):
@@ -233,6 +264,8 @@ def prepare(selection, args):
             options += [f'HOLONIGHT_QML_IMPORT_PATH={qml_paths}']
         if name == 'holonight-wallpapers':
             stage_wallpapers(source, payload / 'usr/share/backgrounds/holonight')
+        elif name == GRUB:
+            stage_grub(source, attempt / 'grub-build', payload)
         elif name == 'holonight-icons':
             run('python3', source / 'scripts/stage.py', '--destdir', payload)
             if shutil.which('gtk-update-icon-cache'):
@@ -792,7 +825,7 @@ def main():
                     raise ValueError('HoloNight Packages is Arch-only (requires libalpm)')
                 if not names:
                     print('==> HoloNight Packages is Arch-only (requires libalpm); Hyprlock is opt-in on Fedora')
-                    names = [name for name in CATALOG if name not in ('holonight-pkg-manager', 'holonight-hyprlock')]
+                    names = [name for name in DESKTOP_COMPONENTS if name not in ('holonight-pkg-manager', 'holonight-hyprlock')]
             selection = select(names, {row[0] for row in old.values() if row[2] != 'd'})
             if fedora:
                 selection = [name for name in selection if name != 'holonight-pkg-manager']

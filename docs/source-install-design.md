@@ -131,3 +131,19 @@ portal routing overrides are administrator or user actions. See
 [known installation issues](known-issues.md) for the supported procedures and
 the [Arch greetd package tracker](https://gitlab.archlinux.org/archlinux/packaging/packages/greetd/-/issues)
 for packaging reports.
+
+## Opt-in GRUB archive
+
+The [GRUB component](../holonight-grub/README.md#package-and-install) owns theme
+generation, asset validation, packaging, and manual activation. It has no
+desktop component dependencies. The umbrella checks its build tools on Arch
+and Fedora, builds from bundled assets in the preparation directory, and
+stages its single archive through the existing ownership transaction.
+Scoped install is explicit. Full removal selects the component when its
+archive is recorded in the manifest. The archive transaction leaves boot
+files and settings alone.
+
+`tests/test_install_grub.py` exercises disposable roots with Arch and Fedora
+package inventories, including preflight, collision, resume, and conservative
+removal. The component's CTest suites cover the archive payload and standalone
+installer.

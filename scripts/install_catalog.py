@@ -12,7 +12,8 @@ class Component:
     hooks: tuple = ()
 
 
-ASSET_ONLY_SUBMODULES = ('holonight-wallpapers',)
+GRUB = 'holonight-grub'
+ASSET_ONLY_SUBMODULES = ('holonight-wallpapers', GRUB)
 
 CATALOG = {
     'holonight-config': Component(packages=('tomlplusplus',)),
@@ -23,6 +24,7 @@ CATALOG = {
     'holonight-appearance-adapters': Component(('holonight-qt', 'holonight-config'), ('BUILD_GTK_PROBES=OFF',),
                                               ('json-glib',)),
     'holonight-wallpapers': Component(),
+    GRUB: Component(),
     'holonight-icons': Component(hooks=('icons',)),
     'holonight-images': Component(options=('HOLONIGHT_IMAGES_ISOLATED=ON',),
                                   packages=('bubblewrap', 'giflib', 'libexif', 'libwebp', 'qt6-imageformats', 'kimageformats')),
@@ -51,6 +53,7 @@ CATALOG = {
     'holonight-greeter': Component(('holonight-qt',), packages=('greetd', 'cage'), hooks=('greeter',)),
     'holonight-hyprlock': Component(packages=('hyprlock',)),
 }
+DESKTOP_COMPONENTS = tuple(name for name in CATALOG if name != GRUB)
 BASE_PACKAGES = ('base-devel', 'cmake', 'ninja', 'git', 'pkgconf', 'python', 'qt6-base',
                  'qt6-declarative', 'qt6-svg', 'wayland', 'wayland-protocols', 'nlohmann-json')
 
@@ -70,7 +73,7 @@ def select(names, installed, removing=False):
     unknown = set(names) - CATALOG.keys()
     if unknown:
         raise ValueError(f'unknown components: {", ".join(sorted(unknown))}')
-    chosen = set(names) if names else (set(installed) & CATALOG.keys() if removing else set(CATALOG))
+    chosen = set(names) if names else (set(installed) & CATALOG.keys() if removing else set(DESKTOP_COMPONENTS))
     while True:
         dependents = {name for name in installed if name in CATALOG
                       and set(CATALOG[name].dependencies) & chosen} - chosen
@@ -83,4 +86,4 @@ def select(names, installed, removing=False):
 
 
 if __name__ == '__main__':
-    print(' '.join(CATALOG))
+    print(' '.join(DESKTOP_COMPONENTS))

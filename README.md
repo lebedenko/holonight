@@ -12,6 +12,7 @@ implementation stays in the component repositories.
 | `holonight-shell` | Desktop shell and system surfaces | Pinned submodule |
 | `holonight-icons` | Shared icon assets | Pinned submodule |
 | `holonight-wallpapers` | Desktop wallpaper collection | Pinned submodule |
+| [`holonight-grub`](holonight-grub/README.md) | Standalone GRUB theme archive | Opt-in pinned submodule |
 | `holonight-config` | Toolkit-neutral shared configuration contracts | Pinned submodule |
 | `holonight-appearance-adapters` | Toolkit-neutral and GTK desktop appearance adapters | Pinned submodule |
 | `holonight-ai` | AI desktop application | Pinned submodule |
@@ -211,6 +212,33 @@ Installed paths, content hashes, and pinned source revisions are recorded in
 `/var/lib/holonight/source-install/`. Uninstall removes only files that still match that record, preserves modified
 files and non-empty directories, and never removes user data, administrator configuration, logs, databases,
 credentials, or service state.
+
+### GRUB theme archive
+
+On Arch and Fedora, run `task install -- holonight-grub --check` to check
+prerequisites, then `task install -- holonight-grub` to build and install
+`/usr/share/holonight-grub/holonight-grub.tar.gz`. The archive contains bundled
+assets and the standalone installer. It is excluded from default desktop builds
+and installs. Install any missing prerequisites through your distribution's
+package manager.
+
+On the [supported standalone layouts](holonight-grub/README.md#package-and-install)
+(Arch or Debian/Ubuntu with standard `/boot/grub`), extract the archive into
+a fresh directory and activate the theme explicitly.
+
+```sh
+mkdir holonight-grub-theme
+cd holonight-grub-theme
+tar -xzf /usr/share/holonight-grub/holonight-grub.tar.gz
+sudo ./install.sh
+```
+
+Run `sudo ./install.sh --uninstall` from the extracted directory to deactivate
+and remove the theme. Run `task uninstall -- holonight-grub` from the umbrella
+checkout to remove the packaged archive. Full umbrella uninstall also removes
+the recorded archive. Both umbrella uninstall paths preserve local archive
+modifications and leave any separately activated boot theme in place.
+Fedora support covers building and installing the archive.
 
 ## Icon development and verification
 
