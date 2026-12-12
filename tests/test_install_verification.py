@@ -4,6 +4,7 @@ import importlib.util
 import io
 from contextlib import redirect_stdout
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -20,17 +21,33 @@ SPEC.loader.exec_module(installer)
 class Verification(unittest.TestCase):
     def test_replaced_file_is_detected_even_after_actions_completed(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            executable = root / 'usr/libexec/holonight-package-helper'
+            component = 'holonight-pkg-manager'
+            name = '/usr/libexec/holonight-package-helper'
+            relative = name.lstrip('/')
+            attempt = Path(temporary) / 'prepared'
+            stage = attempt / component
+            staged_helper = stage / relative
+            staged_helper.parent.mkdir(parents=True)
+            staged_helper.write_text('new helper')
+            staged_helper.chmod(0o755)
+
+            root = Path(temporary) / 'target'
+            state = root / 'var/lib/holonight/source-install'
+            state.mkdir(parents=True)
+            incoming = inventory(stage, component, 'revision')
+            with patch.object(installer, 'check_replacement_ownership'):
+                transaction = installer.new_transaction(root, state, [component], incoming,
+                                                        False, attempt, defer=True)
+
+            executable = root / relative
             executable.parent.mkdir(parents=True)
-            executable.write_text('new helper')
-            transaction = {'removing': False, 'selection': ['holonight-pkg-manager'],
-                           'manifest': inventory(root, 'holonight-pkg-manager', 'revision')}
+            shutil.copy2(staged_helper, executable)
+            transaction['done'] = list(range(len(transaction['actions'])))
             with redirect_stdout(io.StringIO()) as report:
                 installer.verify_deployment(root, transaction)
             self.assertIn('Verified installed holonight-pkg-manager: revision', report.getvalue())
             executable.write_text('stale helper')
-            with self.assertRaisesRegex(ValueError, 'deployment verification failed'):
+            with self.assertRaisesRegex(ValueError, f'deployment verification failed: {name}; retry with --resume$'):
                 installer.verify_deployment(root, transaction)
 
     def test_wrong_activation_path_is_rejected(self):
