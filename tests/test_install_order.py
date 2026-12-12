@@ -8,14 +8,15 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from install_catalog import CATALOG, select
+from install_catalog import ASSET_ONLY_SUBMODULES, CATALOG, select
 
 
 class InstallOrder(unittest.TestCase):
-    def test_every_submodule_is_installed_exactly_once(self):
+    def test_every_submodule_is_classified_exactly_once(self):
         config = configparser.ConfigParser()
         config.read(ROOT / ".gitmodules")
-        self.assertCountEqual(list(CATALOG), [config[section]["path"] for section in config.sections()])
+        self.assertCountEqual([*CATALOG, *ASSET_ONLY_SUBMODULES],
+                              [config[section]["path"] for section in config.sections()])
 
     def test_all_dependency_edges_precede_consumers(self):
         order = list(CATALOG)

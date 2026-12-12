@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check every declared submodule's standalone analysis helpers for drift."""
+"""Check declared software submodules' standalone analysis helpers for drift."""
 from pathlib import Path
 import subprocess
 import sys
+
+from install_catalog import ASSET_ONLY_SUBMODULES
 
 root = Path(__file__).resolve().parents[1]
 paths = subprocess.check_output(['git', 'config', '--file', str(root / '.gitmodules'),
@@ -13,6 +15,8 @@ helpers = {name: (root / 'scripts' / name).read_bytes()
 drift = False
 for line in paths.splitlines():
     component = line.split(maxsplit=1)[1]
+    if component in ASSET_ONLY_SUBMODULES:
+        continue
     for name, expected in helpers.items():
         relative = Path(component) / 'scripts' / name
         target = root / relative
@@ -21,4 +25,4 @@ for line in paths.splitlines():
             drift = True
 if drift:
     sys.exit(1)
-print('Quality helper copies match all declared submodules')
+print('Quality helper copies match all declared software submodules')

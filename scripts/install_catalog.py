@@ -11,6 +11,8 @@ class Component:
     hooks: tuple = ()
 
 
+ASSET_ONLY_SUBMODULES = ('holonight-wallpapers',)
+
 CATALOG = {
     'holonight-config': Component(packages=('tomlplusplus',)),
     'holonight-system-services': Component(packages=('libpulse', 'udisks2', 'systemd')),

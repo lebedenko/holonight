@@ -16,11 +16,14 @@ class QualityCopies(unittest.TestCase):
             root = Path(tmp)
             (root / '.gitmodules').write_text(
                 '[submodule "first"]\n\tpath = first\n'
-                '[submodule "second"]\n\tpath = second\n')
+                '[submodule "second"]\n\tpath = second\n'
+                '[submodule "holonight-wallpapers"]\n\tpath = holonight-wallpapers\n')
+            (root / 'holonight-wallpapers').mkdir()
             scripts = root / 'scripts'
             scripts.mkdir()
             checker = scripts / CHECKER.name
             shutil.copyfile(CHECKER, checker)
+            shutil.copyfile(CHECKER.with_name('install_catalog.py'), scripts / 'install_catalog.py')
 
             for name in ('quality.py', 'test-quality.py'):
                 (scripts / name).write_bytes(name.encode())
@@ -49,4 +52,4 @@ class QualityCopies(unittest.TestCase):
             passed = subprocess.run(command, capture_output=True, text=True, check=True)
             self.assertEqual(passed.stderr, '')
             self.assertEqual(passed.stdout.strip(),
-                             'Quality helper copies match all declared submodules')
+                             'Quality helper copies match all declared software submodules')
