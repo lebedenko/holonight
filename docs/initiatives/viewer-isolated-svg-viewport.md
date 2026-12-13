@@ -5,9 +5,9 @@ renders captured, self-contained static SVGs into a viewport-sized image using
 the canvas transform in device coordinates. The
 [Viewer lab](../../holonight-viewer/experiments/svg-viewport/README.md) owns
 document and view revisions, coalescing and presentation. Linked SVGs, clipboard
-rendering and production integration are outside this experiment.
+rendering and Viewer integration were outside that qualification run.
 
-## Reproduce
+## Reproduce the qualification lab
 
 Run from the umbrella checkout on a Linux host with Qt 6.11 or later, bubblewrap,
 a running systemd user manager and cgroup v2. The staging command builds matched
@@ -91,3 +91,63 @@ Raw samples, the per-case summary for all three paths and verification logs are
 under the ignored `build/svg-viewport/final-qualification/` directory. CSV path
 values 0, 1 and 2 identify direct, whole and clipped. Step values 0, 1 and 2
 identify open, zoom and pan.
+
+## Opt-in Viewer integration
+
+The [Images viewport contract](../../holonight-images/docs/sdd/isolated-svg-viewport/DESIGN.md)
+and the [Viewer design](../../holonight-viewer/docs/sdd/isolated-svg-viewport/DESIGN.md)
+cover the installed operation and document lifecycle. Stage a native Release
+Images build with a bundle prepared from its helper, then configure a native
+Release Viewer build with that installation in `CMAKE_PREFIX_PATH`. The
+pre-viewport protocol 2 bundle can still run its existing operations. Its
+viewport request returns runtime unavailability before worker launch.
+
+Run the compatibility and window tests from the Viewer build with the staged
+runtime path and the earlier bundle path. The window test loads the actual
+Viewer QML window on Qt Quick's offscreen software backend with the basic
+render loop. Each sample ends on the frame swap carrying the paint of the
+current viewport revision. The test opens each fixture from a file and runs 20
+trials per fixture and scale. It uses an 800 × 560 logical-pixel window before
+the resize comparison.
+
+```sh
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QSG_RENDER_LOOP=basic
+export VIEWER_OLDER_SVG_RUNTIME=/absolute/path/to/older/bundle
+viewer-smoke --image-runtime /absolute/path/to/current/bundle \
+  --gtest_filter=IsolatedViewport.CurrentAndOlderRuntime
+for scale in 1 1.6; do
+  QT_SCALE_FACTOR="$scale" viewer-smoke --image-runtime /absolute/path/to/current/bundle \
+    --gtest_filter=IsolatedViewport.RealWindowAcceptance \
+    --gtest_output="xml:viewport-$scale.xml"
+done
+```
+
+### Integration decision
+
+**Keep the option experimental.** Eight of the 18 latency gates missed their
+thresholds. Displayed pixels matched the direct renderer in all 24 comparisons.
+The automated test also verified that navigation clears the old frame, hiding
+the canvas cancels a render, and close retires active work.
+
+| Fixture | Scale | Open p95 (ms) | Zoom p95 (ms) | Pan p95 (ms) |
+|---|---:|---:|---:|---:|
+| Fractional view box | 1× | 218.15 | 138.30 | 134.23 |
+| Embedded raster | 1× | 209.84 | 139.62 | 135.44 |
+| Complex SVG | 1× | 247.33 | 139.06 | **154.49** |
+| Fractional view box | 1.6× | 247.28 | **153.97** | **153.71** |
+| Embedded raster | 1.6× | 243.11 | **165.26** | **166.98** |
+| Complex SVG | 1.6× | **265.37** | **180.76** | **175.85** |
+
+Bold values exceed the 250 ms open or 150 ms zoom and pan gate. The native
+Release run used Qt 6.12.1 and an Intel Core i9-14900HX. Logs and XML summaries
+are under `build/svg-viewport/integration-viewer/viewport-final-*`.
+
+In the manual Wayland check, continuous wheel zoom and drag-pan were responsive,
+the settled frame was sharp, and rapid navigation and close worked. The staged
+Viewer exited with status zero.
+The post-run systemd scan found no Images worker scopes. Images CTest passed
+all 13 cases, including the relocated package and malformed viewport wire
+checks. The installed SVG consumer and Viewer compatibility tests exercised
+the current and older bundles. Viewer passed the portable smoke and CLI tests,
+22 focused default SVG, raster and clipboard checks with the staged bundle,
+and three GIF checks with the existing protected runtime.
