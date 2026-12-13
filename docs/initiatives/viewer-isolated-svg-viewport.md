@@ -151,3 +151,87 @@ checks. The installed SVG consumer and Viewer compatibility tests exercised
 the current and older bundles. Viewer passed the portable smoke and CLI tests,
 22 focused default SVG, raster and clipboard checks with the staged bundle,
 and three GIF checks with the existing protected runtime.
+
+### 1.6× latency profile
+
+The focused rerun used the acceptance Release build, 800 × 560 logical window,
+offscreen software Qt Quick backend and staged Images bundle. It ran 20 trials
+each for the fractional view-box control and complex SVG. The fixture selector
+and trial markers were temporary. Phase logging was disabled for these p95s.
+
+| Fixture | Open p95 (ms) | Settled zoom p95 (ms) | Settled pan p95 (ms) |
+|---|---:|---:|---:|
+| Fractional view box | 259.27 | 161.10 | 161.70 |
+| Complex SVG | 282.31 | 182.26 | 187.91 |
+
+All six gates missed. The viewport pixel comparisons and navigation, hide and
+close checks passed.
+
+A separate 20-trial run per fixture correlated the Images phase logs with
+Viewer's file capture, viewport timer and frame swap. The table shows the
+actual trial at the traced p95 for each operation. The open rows report the
+information-preview transaction separately. All later worker columns refer to
+the first viewport worker on open and to the replacement viewport worker on
+zoom or pan. All times are in milliseconds.
+
+| Fixture / operation | Trial | Total | File capture | Preview transaction | Viewport dispatch from start | Verification | Startup | Render and transfer | Worker exit and scope cleanup | Cleanup to swap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fractional open | 18 | 248.77 | 0.02 | 96.31 | 115.86 | 51.85 | 36.79 | 12.67 | 9.20 | 22.00 |
+| Fractional zoom | 14 | 164.07 | — | — | 24.04 | 60.03 | 40.56 | 6.36 | 4.79 | 27.86 |
+| Fractional pan | 3 | 174.15 | — | — | 26.35 | 58.26 | 51.48 | 10.25 | 8.26 | 19.10 |
+| Complex open | 14 | 291.43 | 0.08 | 125.69 | 142.21 | 50.78 | 30.16 | 39.93 | 4.92 | 23.04 |
+| Complex zoom | 5 | 177.68 | — | — | 29.54 | 57.26 | 45.65 | 32.73 | 1.61 | 10.31 |
+| Complex pan | 7 | 177.05 | — | — | 27.11 | 62.69 | 36.91 | 23.15 | 5.10 | 21.73 |
+
+Viewport dispatch is cumulative and includes file capture and the preview
+transaction on open. On zoom and pan, the configured 16 ms quiet window
+occupied the first 16 ms of the 24–30 ms to the timer callback in these trials.
+The remainder includes event-loop scheduling and dispatch. Render and transfer
+covers the request/reply exchange through pixel decoding in the parent.
+Cleanup to swap uses the monotonic journal timestamps and includes the Viewer
+thread handoff and Qt Quick presentation. The Images capture of the
+already-loaded viewport source took 0.06–0.22 ms in these trials.
+
+Bundle verification was the largest measured phase in these tail trials.
+It consumed 98.32 ms across both workers on complex open trial 14. The
+slowest complex open took 291.72 ms and spent 102.93 ms on verification.
+The slowest complex zoom took 195.02 ms, including 78.53 ms of verification,
+42.05 ms of startup and 36.25 ms of rendering and transfer. The slowest
+complex pan took 179.04 ms, including 62.29 ms of verification. The
+fractional control showed the same cost, with verification reaching
+77.97 ms on its slowest pan.
+
+### Protected generation reuse experiment
+
+A temporary Viewer build reused one verified generation via the existing
+Images `RuntimeOwner` and `GenerationLease` APIs for the information preview
+and viewport requests. It acquired the generation on the first isolated SVG
+open, so initial verification was inside that sample. Each request still
+launched and retired its own worker. The first open took 198.85 ms at 1× and
+182.66 ms at 1.6×.
+
+The untraced real-window test passed all 18 original latency gates over 20
+trials per fixture and scale.
+
+| Fixture | Scale | Open p95 (ms) | Settled zoom p95 (ms) | Settled pan p95 (ms) |
+|---|---:|---:|---:|---:|
+| Fractional view box | 1× | 156.93 | 110.12 | 105.55 |
+| Embedded raster | 1× | 172.35 | 119.38 | 115.52 |
+| Complex SVG | 1× | 196.10 | 117.40 | 125.32 |
+| Fractional view box | 1.6× | 179.34 | 127.35 | 128.50 |
+| Embedded raster | 1.6× | 177.03 | 141.84 | 136.18 |
+| Complex SVG | 1.6× | 208.34 | 130.01 | 137.57 |
+
+All 24 displayed-pixel comparisons matched. Both runs passed the navigation,
+hide and close checks. Images verified cleanup before returning pixels, and
+the systemd user manager listed no Images worker scopes after the runs.
+
+Keep the feature opt-in. The experiment held one fixed protected generation
+for the test process. A production change needs explicit ownership and
+refresh behavior when the selected generation changes. The measured gates
+passed with one-shot workers.
+
+The trial samples, journal phase extracts, XML results, scope scans and
+temporary build and run scripts are under
+`build/svg-viewport/latency-profile/`. The component source edits used for
+the profile and experiment were reverted.
