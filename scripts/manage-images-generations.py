@@ -201,7 +201,7 @@ def copy_tree(source, destination, exclude=()):
             elif stat.S_ISREG(before.st_mode):
                 count += 1
                 total += before.st_size
-                if count > 128 or total > 128 * 1024 * 1024 or stat.S_IMODE(before.st_mode) not in (0o644, 0o755):
+                if count > 128 or total > 144 * 1024 * 1024 or stat.S_IMODE(before.st_mode) not in (0o644, 0o755):
                     raise ValueError('source runtime exceeds bounds or contains an invalid mode')
                 fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
                 with os.fdopen(fd, 'rb') as incoming, (output / name).open('xb') as outgoing:
@@ -275,7 +275,7 @@ def verify_owned_generation(path):
         total += info.st_size
         mode = stat.S_IMODE(info.st_mode)
         if (mode not in (0o644, 0o755) or mode != record.get('mode')
-                or info.st_size != record.get('size') or total > 128 * 1024 * 1024):
+                or info.st_size != record.get('size') or total > 144 * 1024 * 1024):
             raise ValueError(f'invalid generation file attributes: {file}')
         if digest(file) != record.get('sha256'):
             raise ValueError(f'preserve modified generation file: {file}')
