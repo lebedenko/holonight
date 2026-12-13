@@ -16,6 +16,8 @@ WALLPAPERS = 'holonight-wallpapers'
 COLLECTION = 'usr/share/backgrounds/holonight'
 GLASS = f'{COLLECTION}/abstract/glass-neon-waves.png'
 NEON = f'{COLLECTION}/abstract/neon-vawes.png'
+VIOLET = f'{COLLECTION}/abstract/violet-nebula-waves.png'
+FOREST = f'{COLLECTION}/fantasy/magic-forest.png'
 
 
 class WallpaperInstaller(unittest.TestCase):
@@ -96,17 +98,19 @@ class WallpaperInstaller(unittest.TestCase):
             rows = read_manifest(manifest)
             source = installer.ROOT / WALLPAPERS / 'wallpapers'
             files = {name for name, row in rows.items() if row[2] != 'd'}
-            self.assertEqual(files, {f'/{GLASS}', f'/{NEON}'})
-            for image in (glass, neon):
-                self.assertEqual(rows['/' + str(image.relative_to(root))][0], WALLPAPERS)
-                self.assertEqual(image.read_bytes(), (source / 'abstract' / image.name).read_bytes())
+            self.assertEqual(files, {f'/{path}' for path in (GLASS, NEON, VIOLET, FOREST)})
+            for path in (GLASS, NEON, VIOLET, FOREST):
+                image = root / path
+                self.assertEqual(rows[f'/{path}'][0], WALLPAPERS)
+                self.assertEqual(image.read_bytes(), (source / image.relative_to(root / COLLECTION)).read_bytes())
 
             glass.write_bytes(b'locally modified')
             invoke('uninstall', WALLPAPERS, *options)
             self.assertEqual(glass.read_bytes(), b'locally modified')
             self.assertEqual(admin.read_bytes(), b'administrator addition')
-            self.assertFalse(neon.exists())
             rows = read_manifest(manifest)
             self.assertIn(f'/{GLASS}', rows)
-            self.assertNotIn(f'/{NEON}', rows)
+            for path in (NEON, VIOLET, FOREST):
+                self.assertFalse((root / path).exists())
+                self.assertNotIn(f'/{path}', rows)
             self.assertNotIn('/' + str(admin.relative_to(root)), rows)
