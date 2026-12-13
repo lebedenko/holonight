@@ -552,7 +552,9 @@ def execute(root, state, transaction):
     if transaction['attempt']:
         payload = Path(transaction['attempt'])
         validate_prepared(payload, json.loads((payload / 'prepared.json').read_text()))
-    images_step(root, state, transaction)
+    images_after_payload = transaction.get('images_after_payload', False)
+    if not images_after_payload:
+        images_step(root, state, transaction)
     relabel = (root == Path('/') and not transaction['removing']
                and distribution() == 'fedora' and Path('/sys/fs/selinux/enforce').exists())
     for index, action in enumerate(transaction['actions']):
@@ -615,6 +617,9 @@ def execute(root, state, transaction):
                 if snapshot(path) != row_state(transaction['manifest'][name]):
                     raise ValueError(f'icon cache changed: {path}')
                 os.utime(path, None, follow_symlinks=False)
+    if images_after_payload:
+        verify_deployment(root, transaction, report=False)
+        images_step(root, state, transaction)
     # A repeated publication is safe only while the manifest matches either side.
     current = read_manifest(state / 'manifest.tsv')
     if current not in (transaction['previous_manifest'], transaction['manifest']):
@@ -633,7 +638,7 @@ def execute(root, state, transaction):
     save_transaction(state, transaction)
 
 
-def verify_deployment(root, transaction):
+def verify_deployment(root, transaction, report=True):
     """Verify selected installed files before declaring the deployment complete."""
     if transaction['removing']:
         return
@@ -646,8 +651,9 @@ def verify_deployment(root, transaction):
         if snapshot(root / name.lstrip('/')) != row_state(row):
             raise ValueError(f'deployment verification failed: {name}; retry with --resume')
         revisions[row[0]] = row[1]
-    for component, revision in sorted(revisions.items()):
-        print(f'==> Verified installed {component}: {revision}', flush=True)
+    if report:
+        for component, revision in sorted(revisions.items()):
+            print(f'==> Verified installed {component}: {revision}', flush=True)
 
 
 def report_package_helper(root, selection, removing):
@@ -928,6 +934,10 @@ def deploy(args):
             transaction['prepared_origin'] = str(attempt)
             if images:
                 transaction['images'] = images
+                # Older journals keep their original order. A managed upgrade
+                # must verify the consumers before selecting the new runtime.
+                transaction['images_after_payload'] = all(
+                    RUNTIME + '/' + name in prior for name in ('ownership.json', 'current'))
                 # Managed resources are exclusively changed through generation leases.
                 transaction['actions'] = [a for a in transaction['actions'] if not runtime_path(a['path'])]
                 transaction['manifest'].update({p: r for p, r in transaction['previous_manifest'].items() if runtime_path(p)})

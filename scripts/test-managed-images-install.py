@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise real installer/uninstaller generation delegation in protected /run roots."""
 import argparse
+import errno
+import hashlib
 import importlib.util
 import json
 import os
@@ -14,11 +16,35 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT / 'scripts'))
-from install_state import inventory, manifest_text
+from install_state import inventory
 import test_install_ownership as ownership
 spec = importlib.util.spec_from_file_location('generations', ROOT / 'scripts/manage-images-generations.py')
 generations = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generations)
+
+
+INTERRUPT = """\
+from pathlib import Path
+import runpy
+import sys
+
+boundary, script = sys.argv[1:3]
+sys.argv = sys.argv[2:]
+sys.path.insert(0, str(Path(script).parent))
+main = runpy.run_path(script)['main']
+namespace = main.__globals__
+images_command = namespace['images_command']
+
+def interrupt(root, state, images, check=False):
+    if check:
+        return images_command(root, state, images, check=True)
+    if boundary == 'after':
+        images_command(root, state, images)
+    sys.exit(99)
+
+namespace['images_command'] = interrupt
+main()
+"""
 
 
 def exercise(bundle):
@@ -38,7 +64,7 @@ def exercise(bundle):
         state = fixture.target / 'var/lib/holonight/source-install/manifest.tsv'
 
         prepared_counter = 0
-        def install(accepted=True):
+        def prepare():
             nonlocal prepared_counter
             prepared_counter += 1
             prepared = fixture.root / f'prepared-{prepared_counter}'
@@ -47,19 +73,25 @@ def exercise(bundle):
             shutil.copytree(staged, images)
             viewer = prepared / 'holonight-viewer/usr/bin/hn-viewer'
             viewer.parent.mkdir(parents=True)
-            viewer.write_bytes(b'inert viewer fixture')
+            viewer.write_bytes(f'inert viewer fixture {prepared_counter}'.encode())
             components = {}
             for name in ('holonight-images', 'holonight-viewer'):
                 components[name] = {'revision': 'fixture', 'options': [],
                                     'inventory': inventory(prepared / name, name, 'fixture')}
-            import hashlib
             host = hashlib.sha256(subprocess.check_output(['pacman', '-Q'], text=True).strip().encode()).hexdigest()
             (prepared / 'prepared.json').write_text(json.dumps({
                 'selection': ['holonight-images', 'holonight-viewer'], 'host': host,
                 'components': components, 'root': str(fixture.target),
                 'protected_images': True, 'adopt': False, 'maintenance': False}))
-            result = subprocess.run(['python3', str(ROOT / 'scripts/source-install.py'), 'deploy',
-                                     '--root', str(fixture.target), '--prepared', str(prepared)],
+            return prepared
+
+        def install(prepared=None, accepted=True, boundary=None):
+            script = str(ROOT / 'scripts/source-install.py')
+            command = ['python3']
+            if boundary:
+                command += ['-c', INTERRUPT, boundary]
+            result = subprocess.run([*command, script, 'deploy', '--root', str(fixture.target),
+                                     '--prepared', str(prepared or prepare())],
                                     capture_output=True, text=True, timeout=60)
             if (result.returncode == 0) != accepted:
                 raise AssertionError(result.stdout + result.stderr)
@@ -75,6 +107,7 @@ def exercise(bundle):
 
         install()
         first = (runtime / 'current').read_text().strip()
+        assert not json.loads(state.with_name('transaction.json').read_text())['images_after_payload']
         assert '/runtime/generations/' in state.read_text()
         assert '/runtime/usr/libexec/holonight-images-helper' not in state.read_text()
         manifest = staged / 'manifest.json'
@@ -85,15 +118,64 @@ def exercise(bundle):
         assert first != second
         assert len(list((runtime / 'generations').iterdir())) == 2
         manifest.write_text(json.dumps(data, indent=3) + '\n')
+        prepared = prepare()
+        viewer = fixture.target / 'usr/bin/hn-viewer'
+        previous_hash = hashlib.sha256(viewer.read_bytes()).hexdigest()
+        expected = (prepared / 'holonight-viewer/usr/bin/hn-viewer').read_bytes()
+        expected_hash = hashlib.sha256(expected).hexdigest()
+        before = state.read_bytes()
+        journal = state.with_name('transaction.json')
+        images_journal = state.with_name('images-transaction.json')
         with generations.lease(runtime / 'generations' / first):
-            before = state.read_bytes()
-            install(False)
+            result = install(prepared, accepted=False)
+            assert os.strerror(errno.EAGAIN) in result.stderr, result.stderr
             assert state.read_bytes() == before
             assert (runtime / 'current').read_text().strip() == second
             assert len(list((runtime / 'generations').iterdir())) == 2
-        install()
+            assert hashlib.sha256(viewer.read_bytes()).hexdigest() == previous_hash
+
+        result = install(prepared, accepted=False, boundary='before')
+        assert result.returncode == 99, result.stderr
+        saved = json.loads(journal.read_text())
+        assert saved['images_after_payload'] and not images_journal.exists()
+        assert (runtime / 'current').read_text().strip() == second
+        assert hashlib.sha256(viewer.read_bytes()).hexdigest() == expected_hash
+        assert state.read_bytes() == before
+
+        viewer.write_bytes(b'modified consumer fixture')
+        result = install(prepared, accepted=False)
+        assert 'completed transaction path changed' in result.stderr, result.stderr
+        assert viewer.read_bytes() == b'modified consumer fixture'
+        assert (runtime / 'current').read_text().strip() == second
+        assert not images_journal.exists() and state.read_bytes() == before
+        viewer.write_bytes(expected)
+
+        with generations.lease(runtime / 'generations' / first):
+            result = install(prepared, accepted=False)
+            assert os.strerror(errno.EAGAIN) in result.stderr, result.stderr
+            assert images_journal.exists() and state.read_bytes() == before
+            assert (runtime / 'current').read_text().strip() == second
+            assert hashlib.sha256(viewer.read_bytes()).hexdigest() == expected_hash
+
+        result = install(prepared, accepted=False, boundary='after')
+        assert result.returncode == 99, result.stderr
         third = (runtime / 'current').read_text().strip()
         assert third not in (first, second)
+        assert images_journal.exists() and state.read_bytes() == before
+        assert hashlib.sha256(viewer.read_bytes()).hexdigest() == expected_hash
+        assert not json.loads(journal.read_text()).get('images_done')
+        saved_images = images_journal.read_bytes()
+        viewer.write_bytes(b'modified after activation')
+        result = install(prepared, accepted=False)
+        assert 'completed transaction path changed' in result.stderr, result.stderr
+        assert viewer.read_bytes() == b'modified after activation'
+        assert images_journal.read_bytes() == saved_images and state.read_bytes() == before
+        viewer.write_bytes(expected)
+        install(prepared)
+        completed = json.loads(journal.read_text())
+        assert completed['attempt'] == saved['attempt'] and completed['status'] == 'complete'
+        assert (runtime / 'current').read_text().strip() == third
+        assert expected_hash in state.read_text()
         assert not (runtime / 'generations' / first).exists()
         for name in (second, third):
             assert '/runtime/generations/' + name + '/manifest.json' in state.read_text()
@@ -131,7 +213,7 @@ def exercise(bundle):
         result = uninstall()
         assert result.returncode == 0, result.stderr
         assert '/runtime/ownership.json' in state.read_text()
-        print('managed installer: generation ownership, upgrades, busy cap, excluded generic loops and conservative repeated uninstall passed')
+        print('managed installer: activation boundaries, payload resume, leases, ownership and conservative uninstall passed')
     finally:
         fixture.doCleanups()
 

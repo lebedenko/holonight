@@ -91,6 +91,18 @@ the same pending umbrella transaction before manifest publication. Journaled
 staging uses the runtime filesystem so generation publication remains atomic
 when the system mounts /usr and /var separately.
 
+New upgrades of an existing managed runtime check generation leases before
+replacing any consumer files. The umbrella journal records that activation
+follows consumer installation and inventory verification. Resume rechecks
+completed files before entering or resuming the Images transaction. If a
+retired generation becomes busy after preflight, the previous selector stays
+in place and the saved upgrade can resume once the lease is released.
+
+Running processes retain their loaded code across file replacement. A live
+rollout of the AVIF and HEIF bundle requires a maintenance window that
+quiesces old image consumers, including installed dependents such as Settings,
+until activation and ownership publication finish.
+
 Legacy conversion remains maintenance-only, with consumers stopped. Reserved
 legacy locks require complete payload ownership validation and must be empty,
 root-owned regular files with mode 0644 and protected ancestors. Explicit
