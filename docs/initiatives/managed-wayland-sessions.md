@@ -34,6 +34,14 @@ runtime path or automatic ownership migration is introduced. Settings continues 
 invoke the adapter normally. Ship Appearance's variable support before Shell's new
 configuration routing; umbrella publication pins remain unchanged until authorized.
 
+The managed labwc fallback selects the HoloNight theme. Shell exports the
+packaged configuration directory through `HOLONIGHT_LABWC_PACKAGED_CONFIG_DIR`
+alongside the selected directory. A match tells Appearance to apply only
+generated theme assets, including on Reapply. The installed config supplies the
+font defaults, and personal configs retain theme selection and font
+synchronization. Install the updated adapter before the updated Shell. Verify
+both components in a staged installation with a clean XDG home.
+
 The native-configuration revision's automated checks and completed three-compositor
 VM acceptance are recorded in the Shell design. The supplied hn-arch VM used native
 builds and a separate test account for actual authentication, ordered Shell logout,
