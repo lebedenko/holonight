@@ -235,3 +235,29 @@ The trial samples, journal phase extracts, XML results, scope scans and
 temporary build and run scripts are under
 `build/svg-viewport/latency-profile/`. The component source edits used for
 the profile and experiment were reverted.
+
+### Viewer generation switch and recovery qualification
+
+The opt-in Viewer implementation in `c0a26ee` uses the existing Images
+runtime owner and generation leases with one-shot workers. An idle Viewer can
+hold a retired generation until its next isolated SVG request or until the
+document is destroyed. A generation becomes eligible for pruning after the
+last lease is released.
+
+The required local [manual regression](../../holonight-viewer/docs/sdd/isolated-svg-viewport/DESIGN.md)
+passed against the staged host-native Images runtime with zero skips. One
+Viewer window opened on A, rendered on B, and reopened and rendered after
+rolling back to A. The settled frames matched the reference, and lease checks
+confirmed when the previous generation became eligible for pruning. Selecting
+an unavailable generation showed the runtime error without publishing new
+pixels. Restoring its directory with the selector in place recovered on
+reopen. Closing the window and destroying its document released the final
+lease and left no new Images worker scopes. The in-flight transaction switch
+also passed with both generations leased until the active request completed.
+
+The existing standalone and older-bundle results and the protected-runtime
+matrix remain applicable to the same production sources and package inputs.
+The 1× and 1.6× runs passed all 18 p95 gates and all 24 pixel comparisons.
+Worst-case p95s were 216.53 ms for open, 140.99 ms for zoom and 139.66 ms for
+pan. The local results are under `build/viewer-svg-generation/`, including
+`window-generation.xml` for the manual regression.
