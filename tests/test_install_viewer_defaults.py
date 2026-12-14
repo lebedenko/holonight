@@ -57,10 +57,21 @@ class ViewerDefaults(unittest.TestCase):
             self.assertEqual(self.target.read_text(), text)
 
     def test_explicit_choices_and_removal_preserved(self):
-        self.target.write_text(OLD + 'image/svg+xml=other.desktop;\n[Removed Associations]\nimage/tiff='+VIEWER+';\n')
-        before = self.target.read_bytes()
-        HELPER.extend(ENTRY)
-        self.assertEqual(self.target.read_bytes(), before)
+        installed = self.root / VIEWER
+        installed.write_text(
+            '[Desktop Entry]\n'
+            'MimeType=image/jpeg;image/png;image/gif;image/webp;image/bmp;'
+            'image/svg+xml;image/tiff;image/avif;\n'
+        )
+        header, baseline = OLD.split('\n', 1)
+        defaults = baseline + 'image/svg+xml=other.desktop;\n'
+        removals = f'[Removed Associations]\nimage/tiff={VIEWER};\n'
+        self.target.write_bytes(f'{header}\n{defaults}{removals}'.encode())
+
+        HELPER.extend(installed)
+
+        expected = f'{header}\nimage/avif={VIEWER};\n{defaults}{removals}'.encode()
+        self.assertEqual(self.target.read_bytes(), expected)
 
     def test_desktop_specific_and_legacy_choices(self):
         legacy = self.data / 'applications/defaults.list'
