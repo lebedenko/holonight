@@ -109,6 +109,22 @@ class ViewerDefaults(unittest.TestCase):
         self.assertIn('image/tiff', actual.read_text())
         self.assertEqual(actual.stat().st_mode & 0o777, 0o640)
 
+    def test_malformed_user_preferences_skip_extension(self):
+        desktop = self.config / 'holonight-mimeapps.list'
+        for malformed in (self.target, desktop):
+            with self.subTest(path=malformed):
+                self.target.write_text(OLD)
+                malformed.write_text(OLD + 'op\n')
+                original = self.target.read_bytes()
+                result = subprocess.run(
+                    ['python3', str(SPEC.origin), str(ENTRY)], capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f'warning: skipping Viewer defaults extension because {malformed}',
+                              result.stderr)
+                self.assertEqual(self.target.read_bytes(), original)
+                self.assertEqual(malformed.read_text(), OLD + 'op\n')
+
     def test_atomic_write_failure_preserves_original(self):
         self.target.write_text(OLD)
         with patch.object(HELPER.os, 'replace', side_effect=PermissionError('fixture')):

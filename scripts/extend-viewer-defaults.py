@@ -29,7 +29,14 @@ def extend(entry):
         paths.extend(directory / f'{d}-mimeapps.list' for d in desktops)
         paths.append(directory / 'mimeapps.list')
     paths.append(data / 'applications/defaults.list')
-    preferences = [(path, read(path)) for path in paths]
+    preferences = []
+    for path in paths:
+        try:
+            preferences.append((path, read(path)))
+        except (configparser.Error, UnicodeError) as error:
+            print(f'warning: skipping Viewer defaults extension because {path} '
+                  f'could not be parsed: {error}', file=sys.stderr)
+            return
 
     def default(mime):
         for _, parser in preferences:
