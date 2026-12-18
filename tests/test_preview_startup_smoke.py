@@ -133,7 +133,8 @@ class SmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             (base / 'execution-started.json').write_text('{}')
-            args = type('Args', (), dict(package=base, fixtures=base, output=base, uid=int(os.environ.get('SUDO_UID', '1000'))))()
+            uid = int(os.environ.get('SUDO_UID', str(os.getuid())))
+            args = type('Args', (), dict(package=base, fixtures=base, output=base, uid=uid))()
             with patch.object(s.os, 'geteuid', return_value=0):
                 with self.assertRaises(FileExistsError):
                     s.run(args)

@@ -24,6 +24,9 @@ independent = module('test_cpu_independent', 'verify-preview-cpu-profile.py')
 
 class CPUProfileTests(unittest.TestCase):
     def setUp(self):
+        # Exercise the frozen desktop-user contract independently of the CI runner UID.
+        self.enterContext(patch.object(r.os, 'getuid', return_value=1000))
+        self.enterContext(patch.object(r.os, 'geteuid', return_value=1000))
         for method in ('Popen', 'run', 'check_output'):
             guard = patch('subprocess.' + method, side_effect=AssertionError('process launch forbidden'))
             guard.start(); self.addCleanup(guard.stop)
