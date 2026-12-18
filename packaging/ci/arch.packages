@@ -9,6 +9,7 @@ clang
 cmake
 dbus
 desktop-file-utils
+ffmpeg
 file
 fzf
 gcovr
@@ -28,7 +29,9 @@ json-glib
 kconfig
 kimageformats
 layer-shell-qt
+libavif
 libexif
+libheif
 libpulse
 librsvg
 libsecret

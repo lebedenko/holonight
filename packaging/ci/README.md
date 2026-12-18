@@ -26,6 +26,13 @@ when authorized, resolve its registry digest, then update every `scripts/ci/imag
 together. Never replace pins with mutable tags or invent a digest for an unpublished image.
 Logs print the exact image, compiler, Qt and tool versions for local and GitHub checks.
 The existing digest remains in use until a replacement is built and verified.
+The development target checks the complete ELF dependency closure of both KDE AVIF
+and HEIF plugins, including the FFmpeg library loaded dynamically by HEIF. Qualify a replacement with Images' isolated decoding, staged
+runtime bundle and installed consumer checks before publication. Use an immutable
+local image ID with `holonight-images/scripts/ci/container.py integration --image-id`.
+Then refresh the shared registry pins, test Images and Thumbnails before File Browser,
+and test Viewer, Files and the portal against their own pinned providers. The umbrella
+checks workflow syntax and synchronized quality helpers before ecosystem integration.
 
 `task check` automatically acquires the image and pinned provider sources, then runs
 without networking. Docker, Python 3, Git and tar are the host launcher prerequisites.

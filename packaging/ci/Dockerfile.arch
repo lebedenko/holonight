@@ -29,5 +29,11 @@ RUN pacman -U --noconfirm /tmp/qmarkdown-[0-9]*.pkg.tar.zst \
     && pacman -Q > /usr/share/holonight-ci-packages.txt \
     && awk '$1 ~ /^qt6-/ && $2 !~ /^6[.]12[.]1-/ { print; invalid = 1 } END { exit invalid }' \
         /usr/share/holonight-ci-packages.txt \
-    && test -f /usr/lib/qt6/plugins/imageformats/libqgif.so
+    && test -f /usr/lib/qt6/plugins/imageformats/libqgif.so \
+    && test -f /usr/lib/libavcodec.so.63 \
+    && for plugin in kimg_avif.so kimg_heif.so; do \
+        closure=$(ldd "/usr/lib/qt6/plugins/imageformats/$plugin") && \
+        printf '%s\n' "$closure" && \
+        ! printf '%s\n' "$closure" | grep -q 'not found' || exit 1; \
+    done
 WORKDIR /work

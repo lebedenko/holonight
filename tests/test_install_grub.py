@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_install_state import installer
+from test_install_state import asset_checkout, installer
 from install_catalog import DESKTOP_COMPONENTS, GRUB, select
 from install_state import STATE, read_manifest
 
@@ -29,6 +29,7 @@ class GrubInstaller(unittest.TestCase):
                 self.exercise_install(platform, Path(directory))
 
     def exercise_install(self, platform, directory):
+        checkout = asset_checkout(directory / 'checkout', GRUB)
         root = directory / 'target'
         work = directory / 'work'
         manifest = root / STATE / 'manifest.tsv'
@@ -108,6 +109,7 @@ class GrubInstaller(unittest.TestCase):
         options = ('--root', str(root), '--yes')
         check = ('install', GRUB, '--check', *options)
         with patch.dict(os.environ, {'HOLONIGHT_EXTERNAL_PREFIX': ''}), \
+                patch.object(installer, 'ROOT', checkout), \
                 patch.object(installer, 'WORK', work), \
                 patch.object(installer, 'distribution', side_effect=lambda path=None: platform if path is None else release(path)), \
                 patch.object(installer.shutil, 'which', side_effect=which), \

@@ -1,0 +1,6 @@
+// Historical test declarations from holonight-images@928f281586686a67584d610cd3b2a1468536c185:tests/isolated_verification_test.cpp
+TEST_F(RuntimeVerification, CountsManifestTowardFileLimit)
+TEST_F(RuntimeVerification, CountsManifestTowardByteLimitBeforeHashingPayload)
+TEST_F(RuntimeVerification, MutableDevelopmentPrefixIsNotProtected)
+TEST_F(RuntimeVerification, RejectsInventorySymlink)
+TEST_F(RuntimeVerification, RejectsSymlinkDirectoryInsideInventory)

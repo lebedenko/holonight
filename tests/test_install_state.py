@@ -45,6 +45,35 @@ def write_portal_payload(stage):
     executable.chmod(0o755)
 
 
+def asset_checkout(directory, component):
+    """Create real disposable Git pins for asset-only installer transactions."""
+    directory.mkdir()
+    child = directory / component
+    child.mkdir()
+    source = SCRIPTS.parent / component
+    files = subprocess.check_output(['git', '-C', str(source), 'ls-files', '-z']).split(b'\0')
+    for raw in files:
+        if not raw:
+            continue
+        name = Path(os.fsdecode(raw))
+        destination = child / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source / name, destination, follow_symlinks=False)
+
+    def git(root, *args):
+        return subprocess.check_output(['git', '-C', str(root), '-c', 'user.name=Installer Test',
+                                        '-c', 'user.email=installer@example.invalid', *args], text=True).strip()
+
+    git(child, 'init', '-q')
+    git(child, 'add', '-A')
+    git(child, 'commit', '-qm', 'Asset test fixture')
+    revision = git(child, 'rev-parse', 'HEAD')
+    git(directory, 'init', '-q')
+    git(directory, 'update-index', '--add', '--cacheinfo', f'160000,{revision},{component}')
+    git(directory, 'commit', '-qm', 'Pin asset test fixture')
+    return directory
+
+
 class PortalPayload(unittest.TestCase):
     def test_complete_payload_passes(self):
         with tempfile.TemporaryDirectory() as directory:

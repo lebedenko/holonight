@@ -46,7 +46,9 @@ def publication_package(path, harness=None):
         ):
             destination = path / arm / 'source' / repo / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / repo / relative, destination)
+            name = Path(relative).name
+            fixture = SOURCES / 'membership' / (name + '.txt' if name.endswith('.cpp') else name)
+            shutil.copyfile(fixture, destination)
         if harness is not None:
             destination = path / arm / 'harness-source/reuse.cpp'
             destination.parent.mkdir()

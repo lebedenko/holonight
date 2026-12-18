@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_install_state import installer
+from test_install_state import asset_checkout, installer
 from install_catalog import select
 from install_state import STATE, read_manifest
 
@@ -33,6 +33,7 @@ class WallpaperInstaller(unittest.TestCase):
                 self.exercise_install(platform, Path(directory))
 
     def exercise_install(self, platform, directory):
+        checkout = asset_checkout(directory / 'checkout', WALLPAPERS)
         root = directory / 'target'
         work = directory / 'work'
         manifest = root / STATE / 'manifest.tsv'
@@ -83,6 +84,7 @@ class WallpaperInstaller(unittest.TestCase):
 
         options = ('--root', str(root), '--yes')
         with patch.dict(os.environ, {'HOLONIGHT_EXTERNAL_PREFIX': ''}), \
+                patch.object(installer, 'ROOT', checkout), \
                 patch.object(installer, 'WORK', work), \
                 patch.object(installer, 'distribution', side_effect=lambda path=None: platform if path is None else release(path)), \
                 patch.object(installer.shutil, 'which', side_effect=lambda tool: f'/usr/bin/{tool}'), \
@@ -98,8 +100,10 @@ class WallpaperInstaller(unittest.TestCase):
             rows = read_manifest(manifest)
             source = installer.ROOT / WALLPAPERS / 'wallpapers'
             files = {name for name, row in rows.items() if row[2] != 'd'}
-            self.assertEqual(files, {f'/{path}' for path in (GLASS, NEON, VIOLET, FOREST)})
-            for path in (GLASS, NEON, VIOLET, FOREST):
+            expected = {f'/{COLLECTION}/{path.relative_to(source)}' for path in source.rglob('*.png')}
+            self.assertTrue({f'/{path}' for path in (GLASS, NEON, VIOLET, FOREST)} <= expected)
+            self.assertEqual(files, expected)
+            for path in sorted(name.lstrip('/') for name in expected):
                 image = root / path
                 self.assertEqual(rows[f'/{path}'][0], WALLPAPERS)
                 self.assertEqual(image.read_bytes(), (source / image.relative_to(root / COLLECTION)).read_bytes())
@@ -110,7 +114,7 @@ class WallpaperInstaller(unittest.TestCase):
             self.assertEqual(admin.read_bytes(), b'administrator addition')
             rows = read_manifest(manifest)
             self.assertIn(f'/{GLASS}', rows)
-            for path in (NEON, VIOLET, FOREST):
+            for path in sorted(name.lstrip('/') for name in expected - {f'/{GLASS}'}):
                 self.assertFalse((root / path).exists())
                 self.assertNotIn(f'/{path}', rows)
             self.assertNotIn('/' + str(admin.relative_to(root)), rows)
