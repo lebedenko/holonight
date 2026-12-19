@@ -2,32 +2,32 @@
 
 | ID | Repository | Deliverable | Depends on | Local SDD | State | Commit | Verification |
 |---|---|---|---|---|---|---|---|
-| D1 | Umbrella | Design, visual reference and backlog | — | [Contract](../../design/theme-usage.md) | In Progress | — | Guide reviewed, SVG rendered and whitespace checked |
-| D2.1 | holonight-qt | Qt reference consolidation and required reading for Qt tokens, styles and shared controls | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.2 | holonight-file-browser | Required reading for shared file views and selection | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.3 | holonight-shell | Required reading for shell surfaces and authentication | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.4 | holonight-settings | Required reading for settings controls and appearance previews | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.5 | holonight-files | Required reading for file listings and navigation | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.6 | holonight-viewer | Required reading for viewer controls and thumbnails | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.7 | holonight-ai | Required reading for workspace controls and provider rows | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.8 | holonight-pkg-manager | Required reading for package lists and actions | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.9 | holonight-greeter | Required reading for pre-session controls within greeter appearance limits | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.10 | holonight-screenshot | Required reading for capture and editor chrome, preserving annotation and image colors | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.11 | xdg-desktop-portal-holonight | Required reading for portal dialogs and chooser rows | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.12 | holonight-config | Required reading for appearance contracts, retaining local schema ownership | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.13 | holonight-appearance-adapters | Required reading for supported desktop theme projections | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.14 | holonight-icons | Required reading for semantic icon use, preserving artwork and recoloring contracts | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.15 | holonight-hyprlock | Required reading for fixed lock-screen styling within existing offline and deployment constraints | D1 | — | In Progress | — | Both entry points and paths checked |
-| D2.16 | holonight-grub | Required reading for fixed boot styling within existing offline and deployment constraints | D1 | — | In Progress | — | Both entry points and paths checked |
+| D1 | Umbrella | Design, visual reference and backlog | — | [Contract](../../design/theme-usage.md) | Done | `f85717d64ff0` | Guide reviewed, SVG rendered and whitespace checked |
+| D2.1 | holonight-qt | Qt reference consolidation and required reading for Qt tokens, styles and shared controls | D1 | — | Done | `b6df23beffcd` | Both entry points and paths checked |
+| D2.2 | holonight-file-browser | Required reading for shared file views and selection | D1 | — | Done | `32134bc3dc13` | Both entry points and paths checked |
+| D2.3 | holonight-shell | Required reading for shell surfaces and authentication | D1 | — | Done | `706089741f76` | Both entry points and paths checked |
+| D2.4 | holonight-settings | Required reading for settings controls and appearance previews | D1 | — | Done | `b6777c2d8146` | Both entry points and paths checked |
+| D2.5 | holonight-files | Required reading for file listings and navigation | D1 | — | Done | `35c8202a81ad` | Both entry points and paths checked |
+| D2.6 | holonight-viewer | Required reading for viewer controls and thumbnails | D1 | — | Done | `4328bd25e145` | Both entry points and paths checked |
+| D2.7 | holonight-ai | Required reading for workspace controls and provider rows | D1 | — | Done | `3a2e3e1cad7d` | Both entry points and paths checked |
+| D2.8 | holonight-pkg-manager | Required reading for package lists and actions | D1 | — | Done | `b608fde83df0` | Both entry points and paths checked |
+| D2.9 | holonight-greeter | Required reading for pre-session controls within greeter appearance limits | D1 | — | Done | `c39efc0aa17d` | Both entry points and paths checked |
+| D2.10 | holonight-screenshot | Required reading for capture and editor chrome, preserving annotation and image colors | D1 | — | Done | `235f86d1bdd7` | Both entry points and paths checked |
+| D2.11 | xdg-desktop-portal-holonight | Required reading for portal dialogs and chooser rows | D1 | — | Done | `7a4875b3f1e2` | Both entry points and paths checked |
+| D2.12 | holonight-config | Required reading for appearance contracts, retaining local schema ownership | D1 | — | Done | `95ea61fef572` | Both entry points and paths checked |
+| D2.13 | holonight-appearance-adapters | Required reading for supported desktop theme projections | D1 | — | Done | `68b9c1b02580` | Both entry points and paths checked |
+| D2.14 | holonight-icons | Required reading for semantic icon use, preserving artwork and recoloring contracts | D1 | — | Done | `70c4853ee1f8` | Both entry points and paths checked |
+| D2.15 | holonight-hyprlock | Required reading for fixed lock-screen styling within existing offline and deployment constraints | D1 | — | Done | `a5b849a18cf4` | Both entry points and paths checked |
+| D2.16 | holonight-grub | Required reading for fixed boot styling within existing offline and deployment constraints | D1 | — | Done | `904006406aa9` | Both entry points and paths checked |
 | V1 | holonight-qt | P0.1–3 and contrast | D2 | Pending | Planned | — | Resolver matrix |
 | V2 | holonight-qt | P0.4–6 | V1 | Pending | Planned | — | Rendered states and P2 custom rows |
 | V3 | P1 owners and Qt | P1 and P0.7 | V2 | Pending | Planned | — | Consumer scenarios and Widget review |
 | V4 | P2 owners | Remaining surfaces and audits | V3 | Pending | Planned | — | Integration matrix |
 | I-001 | Umbrella | Verify published revisions | V1–V4 | — | Planned | — | Record date, commands and results before integration |
 
-D1 and D2 remain in progress pending local commits. Documentation review
+D1 and D2 are published on main. Documentation review
 covered all 16 components, local source targets and standalone URL paths
-against the umbrella main branch layout. Publication is pending. Whitespace
+against the umbrella main branch layout. Whitespace
 checks passed across the umbrella and components. Split visual milestones by repository as designs land.
 All visual findings below await verification against the [coverage matrix](README.md).
 
