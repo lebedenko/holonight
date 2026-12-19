@@ -3,8 +3,8 @@
 This is the design contract for HoloNight surfaces, including Quick and Widgets.
 **MUST** is required for acceptance, **SHOULD** allows a documented reason to
 depart, and **MAY** denotes an option. The [migration ledger](../initiatives/theme-usage/TASKS.md)
-tracks gaps. Current controls can still use quiet selection, couple focus to
-accent or lose contrast. Verify the shared palette before migrating consumers.
+tracks gaps. Some controls still use quiet selection or draw focus with the
+accent. Verify rendered states when migrating consumers.
 
 ## Choosing roles
 
@@ -18,7 +18,11 @@ accent or lose contrast. Verify the shared palette before migrating consumers.
   Named hues MAY express an intentional identity, artwork, syntax, data samples
   or a documented distinction. Equal values in one scheme do not imply equal roles.
 - Surfaces SHOULD progress from background to surface, elevated cards and raised
-  controls or popups. Composite translucent layers over the existing surface.
+  controls or popups. Built-in Qt schemes MUST preserve the direction of
+  elevation with each step spanning 1.4–4.3 OKLab lightness points on a
+  0–100 scale. The largest step MUST be at most 1.5 times the smallest.
+  Keep hover, selection and workspace cues independent of elevation.
+  Composite translucent layers over the existing surface.
   Use normal and secondary text for essential content, muted for lower emphasis
   and disabled roles for unavailable content. Preserve inverse pairs.
 - Primary actions, committed row selections, links and other accent interactions
@@ -27,8 +31,7 @@ accent or lose contrast. Verify the shared palette before migrating consumers.
   surfaces with matching foregrounds throughout, including glyphs, metadata,
   search matches and nested delegate content. Normal selected text MUST reach
   **4.5:1** against the effective fill in every built-in scheme and accent,
-  including hover and press. The [Light exception](../../holonight-qt/docs/holonight-design-deviations.md)
-  records a current failure pending verification.
+  including hover and press.
 - Errors, warnings and successes MUST retain their meaning with a label, symbol
   or other non-color cue. Use matching on-fill roles on status fills. Preserve
   workspace activity and urgency cues and normal versus bright terminal colors.

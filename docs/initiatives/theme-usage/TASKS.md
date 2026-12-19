@@ -19,7 +19,7 @@
 | D2.14 | holonight-icons | Required reading for semantic icon use, preserving artwork and recoloring contracts | D1 | — | Done | `70c4853ee1f8` | Both entry points and paths checked |
 | D2.15 | holonight-hyprlock | Required reading for fixed lock-screen styling within existing offline and deployment constraints | D1 | — | Done | `a5b849a18cf4` | Both entry points and paths checked |
 | D2.16 | holonight-grub | Required reading for fixed boot styling within existing offline and deployment constraints | D1 | — | Done | `904006406aa9` | Both entry points and paths checked |
-| V1 | holonight-qt | P0.1–3 and contrast | D2 | Pending | Planned | — | Resolver matrix |
+| V1 | holonight-qt | P0.1–3, P0.8 and contrast | D2 | [Foundations](../../../holonight-qt/docs/sdd/theme-usage-foundations/DESIGN.md) | Verified locally | — | 80 accents, 240 pairs, 48 surface steps |
 | V2 | holonight-qt | P0.4–6 | V1 | Pending | Planned | — | Rendered states and P2 custom rows |
 | V3 | P1 owners and Qt | P1 and P0.7 | V2 | Pending | Planned | — | Consumer scenarios and Widget review |
 | V4 | P2 owners | Remaining surfaces and audits | V3 | Pending | Planned | — | Integration matrix |
@@ -29,11 +29,11 @@ D1 and D2 are published on main. Documentation review
 covered all 16 components, local source targets and standalone URL paths
 against the umbrella main branch layout. Whitespace
 checks passed across the umbrella and components. Split visual milestones by repository as designs land.
-All visual findings below await verification against the [coverage matrix](README.md).
+Remaining visual findings await verification against the [coverage matrix](README.md).
 
 ## P0 — Qt foundations
 
-P0.1–3 depend on D2. Verify accent changes leave scheme focus intact, refresh
+P0.1–3 and P0.8 depend on D2. Verify accent changes leave scheme focus intact, refresh
 all derived pairs and respect explicit palette groups and alpha. P0.4–6 depend
 on V1. Render each combined state, cancel dropdown navigation and check a
 single unclipped ring on composites. Gate P0.7 on V2 and Dolphin and third-party
@@ -41,15 +41,17 @@ review, including existing quiet-selection expectations.
 
 | Priority | Finding and evidence | Remediation |
 |---|---|---|
-| P0.1 | [themeresolver.cpp:475–532](../../../holonight-qt/src/theme/themeresolver.cpp#L475) overwrites `borderFocus` and `focusRing` with the selected accent, including a translucent focus ring. | Preserve scheme-defined focus roles across accent changes. Update resolver tests that currently require this coupling. |
-| P0.2 | [palette.cpp:12–18](../../../holonight-qt/palette/palette.cpp#L12) derives selection surfaces and indicators before accent resolution. The resolver subsequently refreshes only some dependent roles. | Recompute accent-dependent semantic roles consistently, including readable foregrounds. |
-| P0.3 | [controlpalette.cpp:127–140](../../../holonight-qt/qml/controlpalette.cpp#L127) maps focus to overridden `QPalette::Highlight`. | Separate focus resolution from selection overrides while preserving legitimate palette customization. |
+| P0.1 | Accent overrides replaced keyboard focus. | Scheme focus colors and alpha survive accent changes. |
+| P0.2 | Selection derivatives could retain the native accent. | Native and overridden palettes share finalization. |
+| P0.3 | Highlight overrides changed focus. | ControlPalette reads the scheme focus token separately. |
 | P0.4 | [HnSelectableDelegate.qml:21–92](../../../holonight-qt/qml/controls/HnSelectableDelegate.qml#L21) combines current-item selection, quiet overlays and focus outlines. Pressing hides the selection overlay. | Separate committed selection, cursor and feedback layers. Update list/navigation foregrounds and preserve card/grid behavior. |
 | P0.5 | [ComboBox.qml:169–219](../../../holonight-qt/qml/ComboBox.qml#L169) and [HnIconComboBox.qml:176–286](../../../holonight-qt/qml/controls/HnIconComboBox.qml#L176) paint transient highlights as selection. | Bind committed rendering to `currentIndex`, navigation to `highlightedIndex`, and preserve selection during hover, movement and cancellation. |
 | P0.6 | [TextField.qml:73–78](../../../holonight-qt/qml/TextField.qml#L73), related inputs and [HnChoiceCard.qml:74–78](../../../holonight-qt/qml/controls/HnChoiceCard.qml#L74) use competing focus and validation/selection borders. [HnBreadcrumbBar.qml:138–139](../../../holonight-qt/qml/controls/HnBreadcrumbBar.qml#L138) uses palette highlight for focus. | Normalize independent focus rendering across buttons, inputs, choices, breadcrumbs and composites. |
 | P0.7 | [holonightstyle.cpp:363–368](../../../holonight-qt/src/style/holonightstyle.cpp#L363) and [item rendering](../../../holonight-qt/src/style/holonightstyle.cpp#L976) deliberately implement quiet Widget selection. | Include Widgets in the target contract. Conduct a separate compatibility review covering Dolphin and third-party applications before altering rendering. |
+| P0.8 | Uneven elevation made raised surfaces dominate some schemes. | Preserve direction and balance the three OKLab steps per scheme. |
 
-**Contrast finding.** A static calculation using the checked-in foreground and accent values identified 15 of 80 scheme/accent combinations below 4.5:1, including HoloNight Light with cyan at approximately 2.77:1 and Latte with yellow at 2.62:1. Confirm these through resolver-level tests before implementation.
+**V1 measurements.** Resolver failures at 4.5:1 fell from 15 at rest, 27 on hover
+and 15 on press to zero in each state. All 48 structural steps meet the contract.
 
 Reuse `borderFocus`, `focusRing`, `HnMetrics.focusBorderWidth`, `HnSurfaceFrame`, `HnButtonSurface`, `HnInputInteraction`, `HnNavigation`, `NavigationCursor`, `keyboardCursor` and `currentItemSelects`.
 
