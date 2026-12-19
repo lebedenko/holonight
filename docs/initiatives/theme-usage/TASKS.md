@@ -22,6 +22,7 @@
 | V1 | holonight-qt | P0.1–3, P0.8 and contrast | D2 | [Foundations](../../../holonight-qt/docs/sdd/theme-usage-foundations/DESIGN.md) | Verified locally | — | 80 accents, 240 pairs, 48 surface steps |
 | V2 | holonight-qt | P0.4–6 | V1 | Pending | Planned | — | Rendered states and P2 custom rows |
 | V3.1 | Seven consumers | Five selection blockers | V2 | [Local designs](#v31-consumer-selection) | Fixtures resolved, native review pending | — | Dual styles, staged consumers and render matrix |
+| V3.2 | Shell and Settings | Authentication, Bluetooth and sidebar | V2 | [Local results](#v32-consumer-results) | Fixtures resolved, native review pending | — | Both styles, private Sway, contrast and geometry matrix |
 | V3 | P1 owners and Qt | P1 and P0.7 | V2 | Pending | Planned | — | Consumer scenarios and Widget review |
 | V4 | P2 owners | Remaining surfaces and audits | V3 | Pending | Planned | — | Integration matrix |
 | I-001 | Umbrella | Verify published revisions | V1–V4 | — | Planned | — | Record date, commands and results before integration |
@@ -83,8 +84,7 @@ Settings’ default lint search also found older system metadata. Isolated
 Manual native acceptance remains open for Files drag, rectangle selection
 and inline editing, chooser modifier selection, activation and cancellation,
 and nested checkbox focus during package row interaction. No deployment or
-pin changes. Keep Bluetooth, authentication and sidebar work in V3.2 and
-the remaining file surfaces, Greeter and Widget review in V3.3.
+pin changes. The remaining file surfaces, Greeter and Widget review stay in V3.3.
 
 The [Qt proposal](../../../holonight-qt/docs/sdd/selection-color-consistency/TASKS.md)
 also reports static Dark/Light selection ratios of 7.37/4.15 and negative and
@@ -95,16 +95,43 @@ Retire the Light deviation only after verification. In V4 compare generated KDE
 files and effective Plasma palettes after user accent overrides and tinting.
 Check independent Accent, Highlight, focus and hover.
 
+### V3.2 consumer results
+
+| Stage | Consumer | Classification and local evidence |
+|---|---|---|
+| V3.2a | [Shell authentication](../../../holonight-shell/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Action and identity foregrounds follow the accent. Escape retains the identity. Eight authentication suites and four private Sway runs passed at scales 1 and 1.25 across Holonight and Fusion. |
+| V3.2b | [Shell Bluetooth](../../../holonight-shell/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Expansion, cursor and nested focus are separate. The initial adapter index now resolves by ID. Both styles passed 20 cases each. |
+| V3.2b | [Settings Bluetooth](../../../holonight-settings/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Selected labels, icons and battery share the on-fill color. Both styles passed eight presentation cases each, including adapter cancellation and Pair. |
+| V3.2c | [Shell sidebar](../../../holonight-shell/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Focus leaves date and tab selection visible. The calendar test caught a caption weight override. Today, events, fallback artwork and footer activation passed in both styles. |
+
+The native builds used the V3.1 prefix with matching V2 delegate sources.
+Import policies and lint targets passed. Settings required a separate staged-first
+lint pass to avoid older system metadata. Shell source suites passed with
+offscreen hover enabled. Compiled and runtime checks passed with host icons
+available and buses disabled. Both Settings style profiles passed.
+
+Ignored build/v32 fixtures compared 80 before/after pairs across 16 schemes
+and 64 geometry cases (Dark, Light, Mocha, Latte at 1, 1.25, 1.5 and 2 with
+rounded, chamfered, hybrid and square corners). Live reload exercised five
+accents per scheme with a selected device, expanded row, date and focused
+open combo retaining its candidate and scroll offset. The primary action,
+hint and row foregrounds matched. The lowest of 240 rest, hover and press
+contrast ratios was 4.5001:1. No provider regression was identified.
+
+Native desktop review remains open for compositor focus and clipping in
+Askpass and Polkit, Bluetooth pointer and nested focus routing, and sidebar
+navigation during appearance changes. Use synthetic authentication data.
+
 ## P1 — Consumer checks after V2
 
 | Area | Concrete findings |
 |---|---|
-| Authentication | [AuthenticationDialog.qml:43–44](../../../holonight-shell/qml/Authentication/AuthenticationDialog.qml#L43) and [407–410](../../../holonight-shell/qml/Authentication/AuthenticationDialog.qml#L407) override highlights and primary actions with cyan. [AuthenticationPrompt.qml:52–98](../../../holonight-shell/qml/Authentication/AuthenticationPrompt.qml#L52) and [IdentitySelector.qml:58–111](../../../holonight-shell/qml/Authentication/IdentitySelector.qml#L58) implement custom focus and dropdown behavior. Cover Askpass and Polkit together. |
-| Bluetooth | [BluetoothDeviceRow.qml:54–56](../../../holonight-shell/apps/shell/qml/Popups/Bluetooth/BluetoothDeviceRow.qml#L54) uses fixed blue for hover, expansion and keyboard cursor. Preserve existing navigation and nested-control routing. |
-| Sidebar | [SidebarCalendarGrid.qml:181–185](../../../holonight-shell/apps/shell/qml/RightSidebar/Tabs/Calendar/SidebarCalendarGrid.qml#L181), [SidebarTabButton.qml:31](../../../holonight-shell/apps/shell/qml/RightSidebar/SidebarTabButton.qml#L31) and [SidebarFooter.qml:36](../../../holonight-shell/apps/shell/qml/RightSidebar/SidebarFooter.qml#L36) conflate focus with selection. Preserve independent today, event and active-tab indicators. |
+| Authentication | Resolved in [V3.2a](#v32-consumer-results) for Askpass and Polkit. |
+| Bluetooth | Resolved in [V3.2b](#v32-consumer-results) for Shell and Settings. |
+| Sidebar | Calendar, tab and footer findings resolved in [V3.2c](#v32-consumer-results). |
 | File Browser | [DirectoryListing.qml:50](../../../holonight-file-browser/qml/DirectoryListing.qml#L50) separates the cursor from membership as of V3.1. [DetailedListRow.qml:89](../../../holonight-file-browser/qml/DetailedListRow.qml#L89) supplies custom foregrounds. [MarkdownDocument.qml:66](../../../holonight-file-browser/qml/MarkdownDocument.qml#L66) uses fixed blue links. |
 | Files and chooser | [ListPresentation.qml:254–257](../../../holonight-files/apps/files/qml/listing/ListPresentation.qml#L254) and [Chooser.qml:353–355](../../../xdg-desktop-portal-holonight/qml/Chooser.qml#L353) already separate selection and cursor. Preserve that behavior and adapt custom content, search matches, icons and drag feedback. |
-| Settings | [BluetoothDeviceList.qml:114–119](../../../holonight-settings/apps/settings/qml/BluetoothDeviceList.qml#L114) uses focus color for selection. [NavPanel.qml:135–168](../../../holonight-settings/apps/settings/qml/NavPanel.qml#L135) supports the cursor on checked rows as of V3.1. Verify scheme previews and wallpaper grids separately. |
+| Settings | Bluetooth selection resolved in [V3.2b](#v32-consumer-results). [NavPanel.qml:135–168](../../../holonight-settings/apps/settings/qml/NavPanel.qml#L135) supports the cursor on checked rows as of V3.1. Verify scheme previews and wallpaper grids separately. |
 | Greeter | Promote from the general application backlog. [LoginPanel.qml:140](../../../holonight-greeter/qml/LoginPanel.qml#L140) uses transient dropdown highlighting and [line 493](../../../holonight-greeter/qml/LoginPanel.qml#L493) contains fixed status colors. Preserve password handling and greeter-specific appearance boundaries. |
 
 Verify authentication actions follow accent and both dropdowns retain choices.
