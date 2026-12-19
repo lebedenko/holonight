@@ -1,5 +1,7 @@
 # Contributing
 
+Before changing UI or theme contracts, read the [theme usage rules](docs/design/theme-usage.md).
+
 Keep verification proportional to the change. Start with focused regressions and checks for directly affected paths. Broaden verification only to address a concrete remaining risk, and reuse valid results when the tested inputs have not changed. Documentation-only changes need review and whitespace checks, without builds or automated suites.
 
 Use `task build` and `task test` for incremental native CMake/CTest work. Native builds

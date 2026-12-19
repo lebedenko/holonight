@@ -1,5 +1,7 @@
 # HoloNight
 
+Before changing UI or theme contracts, read the [theme usage rules](docs/design/theme-usage.md).
+
 HoloNight is an umbrella repository for coordinating and verifying changes across the independently maintained
 HoloNight projects. It contains cross-repository initiative contracts and pins published component revisions; product
 implementation stays in the component repositories.

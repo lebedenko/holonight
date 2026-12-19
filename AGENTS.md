@@ -1,5 +1,7 @@
 # HoloNight umbrella
 
+Before changing UI or theme contracts, read the [theme usage rules](docs/design/theme-usage.md).
+
 ## Codex session scope
 
 The repository where the session starts defines its scope for the entire session.
