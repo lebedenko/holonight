@@ -21,6 +21,7 @@
 | D2.16 | holonight-grub | Required reading for fixed boot styling within existing offline and deployment constraints | D1 | — | Done | `904006406aa9` | Both entry points and paths checked |
 | V1 | holonight-qt | P0.1–3, P0.8 and contrast | D2 | [Foundations](../../../holonight-qt/docs/sdd/theme-usage-foundations/DESIGN.md) | Verified locally | — | 80 accents, 240 pairs, 48 surface steps |
 | V2 | holonight-qt | P0.4–6 | V1 | Pending | Planned | — | Rendered states and P2 custom rows |
+| V3.1 | Seven consumers | Five selection blockers | V2 | [Local designs](#v31-consumer-selection) | Fixtures resolved, native review pending | — | Dual styles, staged consumers and render matrix |
 | V3 | P1 owners and Qt | P1 and P0.7 | V2 | Pending | Planned | — | Consumer scenarios and Widget review |
 | V4 | P2 owners | Remaining surfaces and audits | V3 | Pending | Planned | — | Integration matrix |
 | I-001 | Umbrella | Verify published revisions | V1–V4 | — | Planned | — | Record date, commands and results before integration |
@@ -57,6 +58,34 @@ Reuse `borderFocus`, `focusRing`, `HnMetrics.focusBorderWidth`, `HnSurfaceFrame`
 
 `HnInputInteraction` currently provides hover suppression and pointer movement observation. It is insufficient by itself to establish every keyboard-focus condition. Evaluate additions against actual uncovered cases during the Qt design work. Introduce no new public abstraction in the documentation iteration.
 
+### V3.1 consumer selection
+
+Use the staged native V2 installation. Install File Browser into that prefix
+before configuring Files and the chooser. Keep QMarkdown in the same prefix
+and put its QML root first so system controls cannot shadow V2.
+
+| Stage | Local designs | V2 finding and outcome |
+|---|---|---|
+| V3.1a | [Package Manager](../../../holonight-pkg-manager/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Custom columns and badge use matching foregrounds while the checkbox remains independent. |
+| V3.1a | [AI](../../../holonight-ai/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. The provider ID owns selection and the semantic chevron recolors on the outlined fill. |
+| V3.1b | [File Browser](../../../holonight-file-browser/docs/sdd/theme-usage-consumers/DESIGN.md), [Files](../../../holonight-files/docs/sdd/theme-usage-consumers/DESIGN.md), [Portal chooser](../../../xdg-desktop-portal-holonight/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Membership, cursor and editor are independent. Selected details, gutter and fallback glyphs remain readable. Files grids retain quiet selection. |
+| V3.1c | [Settings](../../../holonight-settings/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Checked icons follow the row and keyboard indication can coincide with the active page in shared navigation. |
+| V3.1c | [Shell](../../../holonight-shell/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Browse, search and clipboard candidates retain activation feedback without committing a row. Categories remain committed. |
+
+Local evidence in ignored `build/v31` includes Dark and Light comparisons,
+16 scheme renders and 64 scale and corner combinations. A live fixture
+checked selection, candidate, search text, caret and scroll across scheme
+and accent changes. All 240 resting, hover and press pairs reached 4.5:1.
+The five findings were consumer issues. No provider regression was identified.
+Settings’ default lint search also found older system metadata. Isolated
+`qmllint --bare` with the staged imports first passed for NavPanel.
+
+Manual native acceptance remains open for Files drag, rectangle selection
+and inline editing, chooser modifier selection, activation and cancellation,
+and nested checkbox focus during package row interaction. No deployment or
+pin changes. Keep Bluetooth, authentication and sidebar work in V3.2 and
+the remaining file surfaces, Greeter and Widget review in V3.3.
+
 The [Qt proposal](../../../holonight-qt/docs/sdd/selection-color-consistency/TASKS.md)
 also reports static Dark/Light selection ratios of 7.37/4.15 and negative and
 visited pairs near 1.01. In V1 test normal, selected, inactive and disabled
@@ -73,9 +102,9 @@ Check independent Accent, Highlight, focus and hover.
 | Authentication | [AuthenticationDialog.qml:43–44](../../../holonight-shell/qml/Authentication/AuthenticationDialog.qml#L43) and [407–410](../../../holonight-shell/qml/Authentication/AuthenticationDialog.qml#L407) override highlights and primary actions with cyan. [AuthenticationPrompt.qml:52–98](../../../holonight-shell/qml/Authentication/AuthenticationPrompt.qml#L52) and [IdentitySelector.qml:58–111](../../../holonight-shell/qml/Authentication/IdentitySelector.qml#L58) implement custom focus and dropdown behavior. Cover Askpass and Polkit together. |
 | Bluetooth | [BluetoothDeviceRow.qml:54–56](../../../holonight-shell/apps/shell/qml/Popups/Bluetooth/BluetoothDeviceRow.qml#L54) uses fixed blue for hover, expansion and keyboard cursor. Preserve existing navigation and nested-control routing. |
 | Sidebar | [SidebarCalendarGrid.qml:181–185](../../../holonight-shell/apps/shell/qml/RightSidebar/Tabs/Calendar/SidebarCalendarGrid.qml#L181), [SidebarTabButton.qml:31](../../../holonight-shell/apps/shell/qml/RightSidebar/SidebarTabButton.qml#L31) and [SidebarFooter.qml:36](../../../holonight-shell/apps/shell/qml/RightSidebar/SidebarFooter.qml#L36) conflate focus with selection. Preserve independent today, event and active-tab indicators. |
-| File Browser | [DirectoryListing.qml:50](../../../holonight-file-browser/qml/DirectoryListing.qml#L50) treats the current item as selected. [DetailedListRow.qml:89](../../../holonight-file-browser/qml/DetailedListRow.qml#L89) supplies custom foregrounds. [MarkdownDocument.qml:66](../../../holonight-file-browser/qml/MarkdownDocument.qml#L66) uses fixed blue links. |
+| File Browser | [DirectoryListing.qml:50](../../../holonight-file-browser/qml/DirectoryListing.qml#L50) separates the cursor from membership as of V3.1. [DetailedListRow.qml:89](../../../holonight-file-browser/qml/DetailedListRow.qml#L89) supplies custom foregrounds. [MarkdownDocument.qml:66](../../../holonight-file-browser/qml/MarkdownDocument.qml#L66) uses fixed blue links. |
 | Files and chooser | [ListPresentation.qml:254–257](../../../holonight-files/apps/files/qml/listing/ListPresentation.qml#L254) and [Chooser.qml:353–355](../../../xdg-desktop-portal-holonight/qml/Chooser.qml#L353) already separate selection and cursor. Preserve that behavior and adapt custom content, search matches, icons and drag feedback. |
-| Settings | [BluetoothDeviceList.qml:114–119](../../../holonight-settings/apps/settings/qml/BluetoothDeviceList.qml#L114) uses focus color for selection. [NavPanel.qml:135–168](../../../holonight-settings/apps/settings/qml/NavPanel.qml#L135) suppresses keyboard cursor on checked rows. Verify scheme previews and wallpaper grids separately. |
+| Settings | [BluetoothDeviceList.qml:114–119](../../../holonight-settings/apps/settings/qml/BluetoothDeviceList.qml#L114) uses focus color for selection. [NavPanel.qml:135–168](../../../holonight-settings/apps/settings/qml/NavPanel.qml#L135) supports the cursor on checked rows as of V3.1. Verify scheme previews and wallpaper grids separately. |
 | Greeter | Promote from the general application backlog. [LoginPanel.qml:140](../../../holonight-greeter/qml/LoginPanel.qml#L140) uses transient dropdown highlighting and [line 493](../../../holonight-greeter/qml/LoginPanel.qml#L493) contains fixed status colors. Preserve password handling and greeter-specific appearance boundaries. |
 
 Verify authentication actions follow accent and both dropdowns retain choices.
@@ -87,7 +116,7 @@ checked Settings rows and independent Greeter status and session selection.
 ## P2 — Remaining checks after V3
 
 - **Shell** should classify the 226 named-hue references found in production QML, including 112 cyan, 67 blue, 46 violet and one yellow. Start with [launcher](../../../holonight-shell/apps/shell/qml/Launcher/Launcher.qml#L200), network, workspace, taskbar, tray and notification surfaces.
-- **Package Manager and AI** should review custom list content and explicit selection styles, particularly [PackageTableRow.qml](../../../holonight-pkg-manager/qml/packages/PackageTableRow.qml#L36) and [ProviderListDelegate.qml](../../../holonight-ai/qml/workspace/ProviderListDelegate.qml#L23). Include their selected foreground compatibility in the P0 regression review.
+- **Package Manager and AI** should review custom list content and explicit selection styles, particularly [PackageTableRow.qml](../../../holonight-pkg-manager/qml/packages/PackageTableRow.qml#L36) and [ProviderListDelegate.qml](../../../holonight-ai/qml/workspace/ProviderListDelegate.qml#L23). V3.1 covers the selected foregrounds on these two rows.
 - **Screenshot** should investigate [RegionPreview.qml:48–323](../../../holonight-screenshot/src/capture/RegionPreview.qml#L48), [Launcher.qml:68](../../../holonight-screenshot/apps/screenshot/Launcher.qml#L68) and [WindowPicker.qml:155–158](../../../holonight-screenshot/apps/screenshot/WindowPicker.qml#L155). Distinguish functional chrome from annotation colors and captured content. Follow its [AI-DLC workflow](../../../holonight-screenshot/docs/aidlc/README.md).
 - **Viewer** should verify [thumbnail selection](../../../holonight-viewer/apps/viewer/qml/grid/ThumbnailCell.qml) and [ImageInformationPopup.qml:172](../../../holonight-viewer/apps/viewer/qml/information/ImageInformationPopup.qml#L172) against the shared focus contract.
 - **Appearance integrations** should verify semantic exports, generated KDE schemes, icon recoloring, [GTK projections](../../../holonight-appearance-adapters/src/gtk_palette_common.cpp) and [labwc behavior](../../../holonight-appearance-adapters/src/labwc_theme.cpp) within their existing supported capabilities.
