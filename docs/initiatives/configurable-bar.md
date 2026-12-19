@@ -14,3 +14,9 @@ Check the installed package consumer, Settings document and control tests,
 and the shell composition tests. In two-output Hyprland and labwc sessions,
 move Clock first, hide Active window and select Spacer. Confirm the layout
 reloads on both outputs, open a moved popup and check launcher and sidebar.
+
+Statuses stays one section. The installed schema also supplies
+`bar.statuses.order` and `bar.statuses.<id>.enabled`. Stage Shell before
+building Settings and check that resetting either group leaves the other
+intact. On two outputs, reorder Network and Notifications, hide every
+widget, then restore the defaults. Check popup anchors after moving a widget.
