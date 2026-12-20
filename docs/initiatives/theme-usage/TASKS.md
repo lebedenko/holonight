@@ -23,7 +23,9 @@
 | V2 | holonight-qt | P0.4–6 | V1 | Pending | Planned | — | Rendered states and P2 custom rows |
 | V3.1 | Seven consumers | Five selection blockers | V2 | [Local designs](#v31-consumer-selection) | Fixtures resolved, native review pending | — | Dual styles, staged consumers and render matrix |
 | V3.2 | Shell and Settings | Authentication, Bluetooth and sidebar | V2 | [Local results](#v32-consumer-results) | Fixtures resolved, native review pending | — | Both styles, private Sway, contrast and geometry matrix |
-| V3 | P1 owners and Qt | P1 and P0.7 | V2 | Pending | Planned | — | Consumer scenarios and Widget review |
+| V3.3a | Greeter | Selection and status | V2 | [Results](#v33-consumer-results) | Fixtures resolved, native review pending | — | Fake services and live accent matrix |
+| V3.3b | File Browser, Files and Portal | Links and selection feedback | V2, V3.1 | [Results](#v33-consumer-results) | Fixtures resolved, native review pending | — | Installed consumers and both styles |
+| V3.3c | Qt | P0.7 | V2 | [Compatibility review](../../../holonight-qt/docs/sdd/theme-usage-consumers/DESIGN.md) | Reviewed, implementation pending decision | — | Widget fixture, Dolphin and PCManFM-Qt |
 | V4 | P2 owners | Remaining surfaces and audits | V3 | Pending | Planned | — | Integration matrix |
 | I-001 | Umbrella | Verify published revisions | V1–V4 | — | Planned | — | Record date, commands and results before integration |
 
@@ -49,7 +51,7 @@ review, including existing quiet-selection expectations.
 | P0.4 | [HnSelectableDelegate.qml:21–92](../../../holonight-qt/qml/controls/HnSelectableDelegate.qml#L21) combines current-item selection, quiet overlays and focus outlines. Pressing hides the selection overlay. | Separate committed selection, cursor and feedback layers. Update list/navigation foregrounds and preserve card/grid behavior. |
 | P0.5 | [ComboBox.qml:169–219](../../../holonight-qt/qml/ComboBox.qml#L169) and [HnIconComboBox.qml:176–286](../../../holonight-qt/qml/controls/HnIconComboBox.qml#L176) paint transient highlights as selection. | Bind committed rendering to `currentIndex`, navigation to `highlightedIndex`, and preserve selection during hover, movement and cancellation. |
 | P0.6 | [TextField.qml:73–78](../../../holonight-qt/qml/TextField.qml#L73), related inputs and [HnChoiceCard.qml:74–78](../../../holonight-qt/qml/controls/HnChoiceCard.qml#L74) use competing focus and validation/selection borders. [HnBreadcrumbBar.qml:138–139](../../../holonight-qt/qml/controls/HnBreadcrumbBar.qml#L138) uses palette highlight for focus. | Normalize independent focus rendering across buttons, inputs, choices, breadcrumbs and composites. |
-| P0.7 | [holonightstyle.cpp:363–368](../../../holonight-qt/src/style/holonightstyle.cpp#L363) and [item rendering](../../../holonight-qt/src/style/holonightstyle.cpp#L976) deliberately implement quiet Widget selection. | Include Widgets in the target contract. Conduct a separate compatibility review covering Dolphin and third-party applications before altering rendering. |
+| P0.7 | [holonightstyle.cpp:363–368](../../../holonight-qt/src/style/holonightstyle.cpp#L363) and [item rendering](../../../holonight-qt/src/style/holonightstyle.cpp#L976) deliberately implement quiet Widget selection. | Reviewed in [V3.3c](#v33-consumer-results). Implementation awaits a separate decision. |
 | P0.8 | Uneven elevation made raised surfaces dominate some schemes. | Preserve direction and balance the three OKLab steps per scheme. |
 
 **V1 measurements.** Resolver failures at 4.5:1 fell from 15 at rest, 27 on hover
@@ -84,7 +86,7 @@ Settings’ default lint search also found older system metadata. Isolated
 Manual native acceptance remains open for Files drag, rectangle selection
 and inline editing, chooser modifier selection, activation and cancellation,
 and nested checkbox focus during package row interaction. No deployment or
-pin changes. The remaining file surfaces, Greeter and Widget review stay in V3.3.
+pin changes.
 
 The [Qt proposal](../../../holonight-qt/docs/sdd/selection-color-consistency/TASKS.md)
 also reports static Dark/Light selection ratios of 7.37/4.15 and negative and
@@ -122,6 +124,27 @@ Native desktop review remains open for compositor focus and clipping in
 Askpass and Polkit, Bluetooth pointer and nested focus routing, and sidebar
 navigation during appearance changes. Use synthetic authentication data.
 
+### V3.3 consumer results
+
+| Stage | Consumer | Classification and evidence |
+|---|---|---|
+| V3.3a | [Greeter](../../../holonight-greeter/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Account commitment, keyboard candidate, Escape, status kinds and primary action passed fake-service and demo checks in both styles. |
+| V3.3b | [File Browser](../../../holonight-file-browser/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Installed Markdown uses primary. Quick and QML plugin checks preceded downstream verification. |
+| V3.3b | [Files](../../../holonight-files/docs/sdd/theme-usage-consumers/DESIGN.md) | Resolved. Accent reload retained Markdown source and scroll. Both styles passed 21 focused tests. Drop and rectangle roles follow selection. Cyan search, violet numbering and mode badges remain intentional distinctions. |
+| V3.3b | [Chooser](../../../xdg-desktop-portal-holonight/docs/sdd/theme-usage-consumers/DESIGN.md) | Verified unchanged against the installed browser. Both private-bus runs and icon scale checks passed. |
+| V3.3c | [Qt Widgets](../../../holonight-qt/docs/sdd/theme-usage-consumers/DESIGN.md) | Widget compatibility decision. Scope a future change to style-owned rows first. Keep quiet rendering and tests pending approval. |
+
+The V3.1 prefix matched staged V2 Quick modules. Ignored build/v33 contains
+before and after Greeter and Files fixtures and the Widget matrix. Each covers
+16 schemes and the four scales and four corner profiles on Dark, Light, Mocha
+and Latte. Live account and primary foregrounds matched across 80 combinations.
+The minimum of 240 contrast ratios was 4.5001:1. No provider regression was found.
+
+Native desktop checks remain open for Greeter focus and clipping, file drags,
+rectangle cancellation, editing and chooser interaction. Retain the V3.1 and
+V3.2 manual items above. The transformed caret remains a separate issue.
+No publication, live deployment or pin changes.
+
 ## P1 — Consumer checks after V2
 
 | Area | Concrete findings |
@@ -129,10 +152,10 @@ navigation during appearance changes. Use synthetic authentication data.
 | Authentication | Resolved in [V3.2a](#v32-consumer-results) for Askpass and Polkit. |
 | Bluetooth | Resolved in [V3.2b](#v32-consumer-results) for Shell and Settings. |
 | Sidebar | Calendar, tab and footer findings resolved in [V3.2c](#v32-consumer-results). |
-| File Browser | [DirectoryListing.qml:50](../../../holonight-file-browser/qml/DirectoryListing.qml#L50) separates the cursor from membership as of V3.1. [DetailedListRow.qml:89](../../../holonight-file-browser/qml/DetailedListRow.qml#L89) supplies custom foregrounds. [MarkdownDocument.qml:66](../../../holonight-file-browser/qml/MarkdownDocument.qml#L66) uses fixed blue links. |
-| Files and chooser | [ListPresentation.qml:254–257](../../../holonight-files/apps/files/qml/listing/ListPresentation.qml#L254) and [Chooser.qml:353–355](../../../xdg-desktop-portal-holonight/qml/Chooser.qml#L353) already separate selection and cursor. Preserve that behavior and adapt custom content, search matches, icons and drag feedback. |
+| File Browser | [DirectoryListing.qml:50](../../../holonight-file-browser/qml/DirectoryListing.qml#L50) separates the cursor from membership as of V3.1. [DetailedListRow.qml:89](../../../holonight-file-browser/qml/DetailedListRow.qml#L89) supplies custom foregrounds. [MarkdownDocument.qml:66](../../../holonight-file-browser/qml/MarkdownDocument.qml#L66) uses primary as of V3.3b. |
+| Files and chooser | [ListPresentation.qml:254–257](../../../holonight-files/apps/files/qml/listing/ListPresentation.qml#L254) and [Chooser.qml:353–355](../../../xdg-desktop-portal-holonight/qml/Chooser.qml#L353) already separate selection and cursor. See [V3.3b](#v33-consumer-results) for drag feedback and retained distinctions. |
 | Settings | Bluetooth selection resolved in [V3.2b](#v32-consumer-results). [NavPanel.qml:135–168](../../../holonight-settings/apps/settings/qml/NavPanel.qml#L135) supports the cursor on checked rows as of V3.1. Verify scheme previews and wallpaper grids separately. |
-| Greeter | Promote from the general application backlog. [LoginPanel.qml:140](../../../holonight-greeter/qml/LoginPanel.qml#L140) uses transient dropdown highlighting and [line 493](../../../holonight-greeter/qml/LoginPanel.qml#L493) contains fixed status colors. Preserve password handling and greeter-specific appearance boundaries. |
+| Greeter | Selector and authentication findings resolved in [V3.3a](#v33-consumer-results). |
 
 Verify authentication actions follow accent and both dropdowns retain choices.
 Check Bluetooth expansion separately from hover and cursor. Move sidebar focus
