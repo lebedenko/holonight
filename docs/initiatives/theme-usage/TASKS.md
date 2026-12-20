@@ -20,7 +20,7 @@
 | D2.15 | holonight-hyprlock | Required reading for fixed lock-screen styling within existing offline and deployment constraints | D1 | — | Done | `a5b849a18cf4` | Both entry points and paths checked |
 | D2.16 | holonight-grub | Required reading for fixed boot styling within existing offline and deployment constraints | D1 | — | Done | `904006406aa9` | Both entry points and paths checked |
 | V1 | holonight-qt | P0.1–3, P0.8 and contrast | D2 | [Foundations](../../../holonight-qt/docs/sdd/theme-usage-foundations/DESIGN.md) | Verified locally | — | 80 accents, 240 pairs, 48 surface steps |
-| V2 | holonight-qt | P0.4–6 | V1 | Pending | Planned | — | Rendered states and P2 custom rows |
+| V2 | holonight-qt | P0.4–6 | V1 | [Interactions](../../../holonight-qt/docs/sdd/theme-usage-interactions/DESIGN.md) | Verified locally, see V3.1 | — | 16 schemes, 64 geometry cases and five consumer fixtures |
 | V3.1 | Seven consumers | Five selection blockers | V2 | [Local designs](#v31-consumer-selection) | Fixtures resolved, native review pending | — | Dual styles, staged consumers and render matrix |
 | V3.2 | Shell and Settings | Authentication, Bluetooth and sidebar | V2 | [Local results](#v32-consumer-results) | Fixtures resolved, native review pending | — | Both styles, private Sway, contrast and geometry matrix |
 | V3.3a | Greeter | Selection and status | V2 | [Results](#v33-consumer-results) | Fixtures resolved, native review pending | — | Fake services and live accent matrix |
@@ -48,9 +48,9 @@ review, including existing quiet-selection expectations.
 | P0.1 | Accent overrides replaced keyboard focus. | Scheme focus colors and alpha survive accent changes. |
 | P0.2 | Selection derivatives could retain the native accent. | Native and overridden palettes share finalization. |
 | P0.3 | Highlight overrides changed focus. | ControlPalette reads the scheme focus token separately. |
-| P0.4 | [HnSelectableDelegate.qml:21–92](../../../holonight-qt/qml/controls/HnSelectableDelegate.qml#L21) combines current-item selection, quiet overlays and focus outlines. Pressing hides the selection overlay. | Separate committed selection, cursor and feedback layers. Update list/navigation foregrounds and preserve card/grid behavior. |
-| P0.5 | [ComboBox.qml:169–219](../../../holonight-qt/qml/ComboBox.qml#L169) and [HnIconComboBox.qml:176–286](../../../holonight-qt/qml/controls/HnIconComboBox.qml#L176) paint transient highlights as selection. | Bind committed rendering to `currentIndex`, navigation to `highlightedIndex`, and preserve selection during hover, movement and cancellation. |
-| P0.6 | [TextField.qml:73–78](../../../holonight-qt/qml/TextField.qml#L73), related inputs and [HnChoiceCard.qml:74–78](../../../holonight-qt/qml/controls/HnChoiceCard.qml#L74) use competing focus and validation/selection borders. [HnBreadcrumbBar.qml:138–139](../../../holonight-qt/qml/controls/HnBreadcrumbBar.qml#L138) uses palette highlight for focus. | Normalize independent focus rendering across buttons, inputs, choices, breadcrumbs and composites. |
+| P0.4 | Pressing used to hide the selected overlay. | [RowBackground](../../../holonight-qt/qml/RowBackground.qml) separates solid selection, feedback and cursor. Shared rows expose matching foregrounds. |
+| P0.5 | Dropdowns painted navigation as selection. | [ComboBox](../../../holonight-qt/qml/ComboBox.qml) and [HnIconComboBox](../../../holonight-qt/qml/controls/HnIconComboBox.qml) retain the committed fill during navigation and cancellation. |
+| P0.6 | Keyboard focus competed with semantic borders. | [FocusRing](../../../holonight-qt/qml/FocusRing.qml) preserves validation and choice strokes. Breadcrumbs use scheme focus. |
 | P0.7 | [holonightstyle.cpp:363–368](../../../holonight-qt/src/style/holonightstyle.cpp#L363) and [item rendering](../../../holonight-qt/src/style/holonightstyle.cpp#L976) deliberately implement quiet Widget selection. | Reviewed in [V3.3c](#v33-consumer-results). Implementation awaits a separate decision. |
 | P0.8 | Uneven elevation made raised surfaces dominate some schemes. | Preserve direction and balance the three OKLab steps per scheme. |
 
@@ -59,7 +59,7 @@ and 15 on press to zero in each state. All 48 structural steps meet the contract
 
 Reuse `borderFocus`, `focusRing`, `HnMetrics.focusBorderWidth`, `HnSurfaceFrame`, `HnButtonSurface`, `HnInputInteraction`, `HnNavigation`, `NavigationCursor`, `keyboardCursor` and `currentItemSelects`.
 
-`HnInputInteraction` currently provides hover suppression and pointer movement observation. It is insufficient by itself to establish every keyboard-focus condition. Evaluate additions against actual uncovered cases during the Qt design work. Introduce no new public abstraction in the documentation iteration.
+`HnInputInteraction.keyboardInput` tracks window input separately from stationary-pointer suppression. Use native visual focus where available.
 
 ### V3.1 consumer selection
 
