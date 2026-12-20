@@ -19,13 +19,17 @@
 | D2.14 | holonight-icons | Required reading for semantic icon use, preserving artwork and recoloring contracts | D1 | — | Done | `70c4853ee1f8` | Both entry points and paths checked |
 | D2.15 | holonight-hyprlock | Required reading for fixed lock-screen styling within existing offline and deployment constraints | D1 | — | Done | `a5b849a18cf4` | Both entry points and paths checked |
 | D2.16 | holonight-grub | Required reading for fixed boot styling within existing offline and deployment constraints | D1 | — | Done | `904006406aa9` | Both entry points and paths checked |
-| V1 | holonight-qt | P0.1–3, P0.8 and contrast | D2 | [Foundations](../../../holonight-qt/docs/sdd/theme-usage-foundations/DESIGN.md) | Verified locally | — | 80 accents, 240 pairs, 48 surface steps |
-| V2 | holonight-qt | P0.4–6 | V1 | [Interactions](../../../holonight-qt/docs/sdd/theme-usage-interactions/DESIGN.md) | Verified locally, see V3.1 | — | 16 schemes, 64 geometry cases and five consumer fixtures |
-| V3.1 | Seven consumers | Five selection blockers | V2 | [Local designs](#v31-consumer-selection) | Fixtures resolved, native review pending | — | Dual styles, staged consumers and render matrix |
-| V3.2 | Shell and Settings | Authentication, Bluetooth and sidebar | V2 | [Local results](#v32-consumer-results) | Fixtures resolved, native review pending | — | Both styles, private Sway, contrast and geometry matrix |
-| V3.3a | Greeter | Selection and status | V2 | [Results](#v33-consumer-results) | Fixtures resolved, native review pending | — | Fake services and live accent matrix |
-| V3.3b | File Browser, Files and Portal | Links and selection feedback | V2, V3.1 | [Results](#v33-consumer-results) | Fixtures resolved, native review pending | — | Installed consumers and both styles |
-| V3.3c | Qt | P0.7 | V2 | [Compatibility review](../../../holonight-qt/docs/sdd/theme-usage-consumers/DESIGN.md) | Reviewed, implementation pending decision | — | Widget fixture, Dolphin and PCManFM-Qt |
+| V1 | holonight-qt | P0.1–3, P0.8 and contrast | D2 | [Foundations](../../../holonight-qt/docs/sdd/theme-usage-foundations/DESIGN.md) | Verified locally | 17f5234 | 80 accents, 240 pairs, 48 surface steps |
+| V2 | holonight-qt | P0.4–6 | V1 | [Interactions](../../../holonight-qt/docs/sdd/theme-usage-interactions/DESIGN.md) | Verified locally, see V3.1 | 3dc091e | 16 schemes, 64 geometry cases and five consumer fixtures |
+| V3.1 | Seven consumers | Five selection blockers | V2 | [Local designs](#v31-consumer-selection) | Fixtures resolved, native review pending | [Pins](#v34-findings-and-manual-acceptance) | Dual styles, staged consumers and render matrix |
+| V3.2 | Shell and Settings | Authentication, Bluetooth and sidebar | V2 | [Local results](#v32-consumer-results) | Fixtures resolved, native review pending | [Pins](#v34-findings-and-manual-acceptance) | Both styles, private Sway, contrast and geometry matrix |
+| V3.3a | Greeter | Selection and status | V2 | [Results](#v33-consumer-results) | Fixtures resolved, native review pending | 280734e | Fake services and live accent matrix |
+| V3.3b | File Browser, Files and Portal | Links and selection feedback | V2, V3.1 | [Results](#v33-consumer-results) | Fixtures resolved, native review pending | [Pins](#v34-findings-and-manual-acceptance) | Installed consumers and both styles |
+| V3.3c | Qt | P0.7 | V2 | [Compatibility review](../../../holonight-qt/docs/sdd/theme-usage-consumers/DESIGN.md) | Reviewed, implementation pending decision | d587318 | Widget fixture, Dolphin and PCManFM-Qt |
+| V3.4a | Qt | Button feedback changes hue | V2 | [Tokens](../../../holonight-qt/docs/theme-tokens.md) | Open for manual review | `cc5b22b` | 80 accent combinations and button pixels |
+| V3.4b | Qt, Package Manager, AI | Stripes, outlines and inconsistent dropdown corners | V3.1 | [Contract](../../design/theme-usage.md) | Open for manual review | Qt `cc5b22b`, Package Manager `0e384ae`, AI `8f9ea77` | Both styles and 32 geometry cases |
+| V3.4c | Shell | Current device fill obscures device information | V3.1 | [Current devices](../../../holonight-shell/docs/sdd/current-device-rows/DESIGN.md) | Open for manual review | `261f1dd` | Network and audio fixtures |
+| V3.5 | Qt | Style-owned Widget lists and trees | V3.3c | [Review](../../../holonight-qt/docs/sdd/theme-usage-consumers/DESIGN.md) | Separate follow-up | — | Dolphin, PCManFM-Qt and Widget fixtures |
 | V4 | P2 owners | Remaining surfaces and audits | V3 | Pending | Planned | — | Integration matrix |
 | I-001 | Umbrella | Verify published revisions | V1–V4 | — | Planned | — | Record date, commands and results before integration |
 
@@ -144,6 +148,44 @@ Native desktop checks remain open for Greeter focus and clipping, file drags,
 rectangle cancellation, editing and chooser interaction. Retain the V3.1 and
 V3.2 manual items above. The transformed caret remains a separate issue.
 No publication, live deployment or pin changes.
+
+### V3.4 findings and manual acceptance
+
+V3.4 updates the umbrella pins and all eleven Qt consumer manifests.
+Settings follows Shell `7e7534c`. Files, Viewer and the portal follow File
+Browser `0fec216`. The table preserves the baseline from umbrella `b07dc93`
+for the earlier verification results.
+
+| Component pin | Included changes |
+|---|---|
+| Qt `3dc091e` | V1 `17f5234`, V2 `3dc091e`, V3.3c `d587318` |
+| Package Manager `ff28744`, AI `15ff2e1` | V3.1a `ea59531`, `6cf2a8b` |
+| File Browser `d00f821`, Files `cc09a7b`, Portal `4298a3e` | V3.1b `43b2cc9`, `d6263c7`, `67311cd` and V3.3b `27236dc`, `881bc59`, `60f57d4` respectively |
+| Settings `3c41023` | V3.1c `0a5de36`, V3.2b `9a0bebc` |
+| Shell `0dd5c29` | V3.1c `7f262a8`, V3.2a–c `9489675`, `f09dfb1`, `5e0fc80` |
+| Greeter `ad46c73` | V3.3a `280734e` |
+
+Local checks used the installed Qt provider in `build/v34/usr`. Before and
+after fixtures in `build/v34/comparison-{dark,light}.png` show representative
+rows. Pixel checks covered Dark and Light at 1, 1.25, 1.5 and 2 with rounded,
+hybrid, chamfered and zero-radius corners. All 240 selected-text pairs met
+4.5:1. The 16 regenerated KDE exports match the provider. V4 still owns the
+desktop projection review.
+
+| Surface | Local outcome | Manual review still open |
+|---|---|---|
+| Applications | Quick and Widget button states, explicit palettes, both dropdown types, AI provider and Settings navigation fixtures passed. | Inspect neutral and primary feedback, fill shape and focus in native windows. |
+| Package Manager | Both runtime styles, policy fixtures and 45 view tests passed. | Navigate package rows and move focus into and out of the checkbox. |
+| Files and chooser | Places, membership and editing passed in both styles. Both private-bus chooser suites, icon scale checks and isolated preview cancellation passed. | Drag, cancel rectangle selection, edit, extend selection with modifiers, activate and cancel in the chooser. |
+| Shell | Both styles passed Wi-Fi signal tiers, output and input controls, Bluetooth, sidebar and launcher tests. | Inspect signal readability and default device markers, adjust volume and navigate Bluetooth and the sidebar. |
+| Authentication | Synthetic Askpass and Polkit fixtures passed under both styles at 1 and 1.25. | Inspect focus and clipping with synthetic prompts. |
+| Greeter | Four isolated runtime checks passed across both styles at 1 and 1.25. | Inspect keyboard selection, focus and clipping. |
+| Appearance | Live device text initially stayed dark-theme colored under Fusion. Explicit window text binding fixed it. Both styles retained device state, keyboard target and Settings search position across scheme and accent reloads. | Switch scheme and accent with native windows and popups open and verify cursor and scroll. |
+
+Keep V3 open until each manual review has a recorded outcome. For V3.5
+preserve quiet Widget tests until reviewed. Check overrides, multiple selection,
+focus and fractional scaling first on standard lists and trees. Keep custom
+painting, scenes, editors, grids and table cells outside that change.
 
 ## P1 — Consumer checks after V2
 

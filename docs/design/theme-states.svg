@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 704 572" width="704" height="572" font-family="DejaVu Sans, sans-serif" font-size="14">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 704 708" width="704" height="708" font-family="DejaVu Sans, sans-serif" font-size="14">
   <title>Target list states in dark and light themes</title>
-  <desc>Documents stays selected while Downloads receives keyboard focus.</desc>
+  <desc>Documents stays selected while Downloads receives keyboard focus. Shell current devices use a quiet tint and marker.</desc>
   <g transform="translate(0 0)" fill="#e7edf5">
-    <rect width="352" height="572" fill="#0c1118"/>
-    <text x="22" y="29" font-size="18" font-weight="bold">Dark</text>
+    <rect width="352" height="708" fill="#0c1118"/>
+    <text x="22" y="29" font-size="18" font-weight="bold">Applications · Dark</text>
     <rect x="19" y="45" width="314" height="32" rx="6" fill="#18212d"/>
     <text x="32" y="66" fill="#e7edf5">Rest</text>
     <rect x="19" y="86" width="314" height="32" rx="6" fill="#253243"/>
@@ -13,10 +13,10 @@
     <rect x="19" y="168" width="314" height="32" rx="6" fill="#5ea2ff"/>
     <text x="32" y="189" fill="#081018">Selected</text>
     <text x="305" y="189" fill="#081018" font-weight="bold">✓</text>
-    <rect x="19" y="209" width="314" height="32" rx="6" fill="#77b2ff"/>
+    <rect x="19" y="209" width="314" height="32" rx="6" fill="#6dabff"/>
     <text x="32" y="230" fill="#081018">Selected + hover</text>
     <text x="305" y="230" fill="#081018" font-weight="bold">✓</text>
-    <rect x="19" y="250" width="314" height="32" rx="6" fill="#438ceb"/>
+    <rect x="19" y="250" width="314" height="32" rx="6" fill="#4f92ee"/>
     <text x="32" y="271" fill="#081018">Selected + pressed</text>
     <text x="305" y="271" fill="#081018" font-weight="bold">✓</text>
     <rect x="16" y="288" width="320" height="38" rx="9" fill="#0c1118" stroke="#56d7ff" stroke-width="2"/>
@@ -39,32 +39,41 @@
     <rect x="16" y="522" width="320" height="38" rx="9" fill="#0c1118" stroke="#56d7ff" stroke-width="2"/>
     <rect x="19" y="525" width="314" height="32" rx="6" fill="#18212d"/>
     <text x="32" y="546" fill="#e7edf5">Downloads</text>
+    <text x="22" y="594" font-weight="bold">Shell · Current devices</text>
+    <rect x="19" y="610" width="314" height="36" rx="6" fill="#192a41"/>
+    <rect x="20" y="616" width="2" height="24" fill="#5ea2ff"/>
+    <text x="32" y="633">Wi-Fi · Current</text>
+    <text x="276" y="633">85%</text>
+    <rect x="19" y="654" width="314" height="36" rx="6" fill="#192a41"/>
+    <rect x="20" y="660" width="2" height="24" fill="#5ea2ff"/>
+    <text x="32" y="677">Speakers · Default</text>
+    <text x="276" y="677">60%</text>
   </g>
   <g transform="translate(352 0)" fill="#131a24">
-    <rect width="352" height="572" fill="#f3f6fa"/>
-    <text x="22" y="29" font-size="18" font-weight="bold">Light</text>
+    <rect width="352" height="708" fill="#f3f6fa"/>
+    <text x="22" y="29" font-size="18" font-weight="bold">Applications · Light</text>
     <rect x="19" y="45" width="314" height="32" rx="6" fill="#ffffff"/>
     <text x="32" y="66" fill="#131a24">Rest</text>
     <rect x="19" y="86" width="314" height="32" rx="6" fill="#e2ebf6"/>
     <text x="32" y="107" fill="#131a24">Hover</text>
     <rect x="19" y="127" width="314" height="32" rx="6" fill="#cfdae9"/>
     <text x="32" y="148" fill="#131a24">Pressed</text>
-    <rect x="19" y="168" width="314" height="32" rx="6" fill="#2963bd"/>
-    <text x="32" y="189" fill="#ffffff">Selected</text>
-    <text x="305" y="189" fill="#ffffff" font-weight="bold">✓</text>
-    <rect x="19" y="209" width="314" height="32" rx="6" fill="#326ac7"/>
-    <text x="32" y="230" fill="#ffffff">Selected + hover</text>
-    <text x="305" y="230" fill="#ffffff" font-weight="bold">✓</text>
-    <rect x="19" y="250" width="314" height="32" rx="6" fill="#20529e"/>
-    <text x="32" y="271" fill="#ffffff">Selected + pressed</text>
-    <text x="305" y="271" fill="#ffffff" font-weight="bold">✓</text>
+    <rect x="19" y="168" width="314" height="32" rx="6" fill="#3e7bdb"/>
+    <text x="32" y="189" fill="#000000">Selected</text>
+    <text x="305" y="189" fill="#000000" font-weight="bold">✓</text>
+    <rect x="19" y="209" width="314" height="32" rx="6" fill="#4583e4"/>
+    <text x="32" y="230" fill="#000000">Selected + hover</text>
+    <text x="305" y="230" fill="#000000" font-weight="bold">✓</text>
+    <rect x="19" y="250" width="314" height="32" rx="6" fill="#4d8bec"/>
+    <text x="32" y="271" fill="#000000">Selected + pressed</text>
+    <text x="305" y="271" fill="#000000" font-weight="bold">✓</text>
     <rect x="16" y="288" width="320" height="38" rx="9" fill="#f3f6fa" stroke="#007a99" stroke-width="2"/>
     <rect x="19" y="291" width="314" height="32" rx="6" fill="#ffffff"/>
     <text x="32" y="312" fill="#131a24">Keyboard focus</text>
     <rect x="16" y="329" width="320" height="38" rx="9" fill="#f3f6fa" stroke="#007a99" stroke-width="2"/>
-    <rect x="19" y="332" width="314" height="32" rx="6" fill="#2963bd"/>
-    <text x="32" y="353" fill="#ffffff">Selected + keyboard focus</text>
-    <text x="305" y="353" fill="#ffffff" font-weight="bold">✓</text>
+    <rect x="19" y="332" width="314" height="32" rx="6" fill="#3e7bdb"/>
+    <text x="32" y="353" fill="#000000">Selected + keyboard focus</text>
+    <text x="305" y="353" fill="#000000" font-weight="bold">✓</text>
     <rect x="16" y="370" width="320" height="38" rx="9" fill="#f3f6fa" stroke="#007a99" stroke-width="2"/>
     <rect x="19" y="373" width="314" height="32" rx="6" fill="#ffffff" stroke="#b32447" stroke-width="2"/>
     <text x="32" y="394" fill="#131a24">Invalid + keyboard focus</text>
@@ -72,11 +81,20 @@
     <rect x="19" y="414" width="314" height="32" rx="6" fill="#ffffff"/>
     <text x="32" y="435" fill="#8591a1">Disabled</text>
     <text x="22" y="469" font-weight="bold">Selection and cursor apart</text>
-    <rect x="19" y="484" width="314" height="32" rx="6" fill="#2963bd"/>
-    <text x="32" y="505" fill="#ffffff">Documents</text>
-    <text x="305" y="505" fill="#ffffff" font-weight="bold">✓</text>
+    <rect x="19" y="484" width="314" height="32" rx="6" fill="#3e7bdb"/>
+    <text x="32" y="505" fill="#000000">Documents</text>
+    <text x="305" y="505" fill="#000000" font-weight="bold">✓</text>
     <rect x="16" y="522" width="320" height="38" rx="9" fill="#f3f6fa" stroke="#007a99" stroke-width="2"/>
     <rect x="19" y="525" width="314" height="32" rx="6" fill="#ffffff"/>
     <text x="32" y="546" fill="#131a24">Downloads</text>
+    <text x="22" y="594" font-weight="bold">Shell · Current devices</text>
+    <rect x="19" y="610" width="314" height="36" rx="6" fill="#d7e2f1"/>
+    <rect x="20" y="616" width="2" height="24" fill="#3e7bdb"/>
+    <text x="32" y="633">Wi-Fi · Current</text>
+    <text x="276" y="633">85%</text>
+    <rect x="19" y="654" width="314" height="36" rx="6" fill="#d7e2f1"/>
+    <rect x="20" y="660" width="2" height="24" fill="#3e7bdb"/>
+    <text x="32" y="677">Speakers · Default</text>
+    <text x="276" y="677">60%</text>
   </g>
 </svg>

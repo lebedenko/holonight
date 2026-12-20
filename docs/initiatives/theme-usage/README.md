@@ -21,7 +21,7 @@ publication, pin changes or build dependencies on umbrella documents.
 | Umbrella | Design rules, coordination and acceptance | [Contract](../../design/theme-usage.md) |
 | `holonight-qt` | Qt tokens, styles and shared controls | [Selection proposal](../../../holonight-qt/docs/sdd/selection-color-consistency/TASKS.md) |
 | `holonight-file-browser` | Shared file views and selection | Pending |
-| `holonight-shell` | Shell surfaces and authentication | Pending |
+| `holonight-shell` | Shell surfaces and authentication | [Current devices](../../../holonight-shell/docs/sdd/current-device-rows/DESIGN.md) |
 | `holonight-settings` | Settings controls and appearance previews | Pending |
 | `holonight-files` | File listings and navigation | Pending |
 | `holonight-viewer` | Viewer controls and thumbnails | Pending |
@@ -49,8 +49,13 @@ Keep component sessions local and link future implementation designs here.
 1. D1 establishes policy. D2 consolidates Qt references and links all entry points.
 2. V1 resolves focus, derived roles and contrast before V2 changes shared controls.
    V2 includes representative consumer checks before broad adoption.
-3. V3 covers priority consumers and separately reviewed Widget compatibility.
-   V4 covers remaining integrations and gradual enforcement.
+3. V3.4 corrects button feedback and regular rows in Qt first. Stage the
+   provider before checking Package Manager, AI, Files, Settings and Shell.
+   Verify shell current devices separately from regular rows before resuming
+   [manual acceptance](TASKS.md#v34-findings-and-manual-acceptance).
+   V3.5 separately reviews Widget list and tree migration. V4 covers remaining
+   specialized surfaces, application content, projections and reporting-only
+   audits before promoting reliable checks.
 4. Coordinate development through the umbrella. Publish providers before dependent
    consumer revisions and pin coherent milestones in separately authorized work.
 

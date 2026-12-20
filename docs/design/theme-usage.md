@@ -43,10 +43,22 @@ accent. Verify rendered states when migrating consumers.
   transparent overrides. Keep Accent distinct from Highlight and pair Highlight
   with HighlightedText. Test overrides separately from built-in contrast.
 
-## Interaction states
+## Regular applications
 
-All committed list rows, including navigation and combo dropdown rows, MUST use
-solid accent selection. Cards, tabs and grids keep their own selection cues.
+These requirements cover internal applications, standard Qt Quick Controls
+and style-owned Qt 6 Widgets, including third-party applications. Use one
+resolved system accent for ordinary interactions, actions, links and committed
+choices. Reserve named families for documented semantics, artwork and content.
+
+Primary and neutral buttons MUST derive feedback from their own resting fill.
+Preserve hue and retain chroma within gamut. Target +2–3 OKLCH lightness points
+for hover and −4–6 for press on a 0–100 scale. Reduce or reverse the change
+when needed for contrast. Keep both states distinct and press more pronounced.
+
+Follow the Files Places example. Committed list, navigation and dropdown rows
+MUST use a continuous solid accent fill with the same theme control corners,
+without decorative leading stripes or selection outlines. Keep the keyboard
+ring independent. Cards, thumbnails, tabs and grids keep their own selection cues.
 Hover and press modify the selected treatment without removing it. Disabled
 styling takes precedence while the model retains its choice.
 
@@ -68,6 +80,19 @@ when keyboard indication also applies.
 | Selected + keyboard focus | Solid accent | On-accent | Ring with contrasting edge |
 | Invalid + keyboard focus | Keep error border | Readable error cue | Separate ring |
 | Disabled | Disabled treatment | Disabled | None |
+
+## Specialized desktop surfaces
+
+Shell, topbar, popups, sidebar, launcher and greeter MUST use theme surfaces,
+typography, colors and metrics, meet accessibility requirements and follow
+supported live appearance updates. They MAY compose specialized controls
+and multiple accent families. Document the meaning of each recurring accent
+and share repeated patterns within the owning repository. Use regular application
+styling wherever a specialized treatment serves no purpose.
+
+For example, [shell current devices](../../holonight-shell/docs/sdd/current-device-rows/DESIGN.md)
+use tint and a marker so signal quality and audio controls retain their own
+meaning. The keyboard target can move without changing the current device.
 
 ## Keyboard interaction
 
