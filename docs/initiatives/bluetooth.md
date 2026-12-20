@@ -12,7 +12,21 @@ package-test boundaries; no additional daemon or host service changes.
 
 The supplied plan refers to idea.md, which is absent from this checkout. The plan
 and copied mockups define v1 scope. Deferred: history, reconnect policy, Find Device,
-per-device bar visibility, notifications and automatic audio switching.
+per-device bar visibility and automatic audio switching.
+
+## Notification icons
+
+Generate both [Status themes](../../holonight-icons/docs/status-design.md) before
+checking the [shell notifications](../../holonight-shell/docs/sdd/bluetooth/README.md#desktop-notifications).
+The local `bluetooth` and `bluetooth-symbolic` aliases share the enabled glyph.
+The shell uses the existing BlueZ icon field to select symbolic device artwork
+and keeps one Bluetooth application rule. No provider or Settings change is needed.
+
+Check fake-device transitions and mixed-device history reloads on a private
+session bus. In both themes compare the 32 px popup and toast glyphs, the
+24 px sidebar icon and the 20 px generic rule icon offscreen.
+
+## Runtime
 
 Runtime requires a running BlueZ service on the system bus, usable adapters and bus
 policy permitting the user's operations. Missing BlueZ yields unavailable/empty
