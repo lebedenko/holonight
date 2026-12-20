@@ -182,6 +182,22 @@ desktop projection review.
 | Greeter | Four isolated runtime checks passed across both styles at 1 and 1.25. | Inspect keyboard selection, focus and clipping. |
 | Appearance | Live device text initially stayed dark-theme colored under Fusion. Explicit window text binding fixed it. Both styles retained device state, keyboard target and Settings search position across scheme and accent reloads. | Switch scheme and accent with native windows and popups open and verify cursor and scroll. |
 
+**V3.4 Shell recheck.** All six focused QML suites passed under Holonight
+and Fusion. A visual review of compiled delegates in private Sway at 1.25×
+confirmed neutral Bluetooth press feedback, cyan output, blue application
+and violet input rows, solid launcher categories and a Return hint only on
+the keyboard target. Live Dark and Light changes covered inherit, rounded,
+hybrid and chamfered profiles. Reopening and immediate Return activation
+passed in the launcher fixture. Full desktop review with real devices remains
+open. The Light preview also showed faint Recent text and a faint Bluetooth
+chevron after switching schemes under Fusion.
+
+**Open Qt palette defect.** The Dark and Light `pressedOverlay` literals
+in [palette.cpp](../../../holonight-qt/palette/palette.cpp) put alpha last.
+Qt reads the first byte as alpha, giving a green press in Dark and a
+transparent press in Light. Review authentication and sidebar consumers
+before changing the shared tokens. Bluetooth now uses `surfaceElevated`.
+
 Keep V3 open until each manual review has a recorded outcome. For V3.5
 preserve quiet Widget tests until reviewed. Check overrides, multiple selection,
 focus and fractional scaling first on standard lists and trees. Keep custom
