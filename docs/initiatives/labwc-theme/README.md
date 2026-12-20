@@ -1,8 +1,17 @@
 # HoloNight labwc theme
 
 Implement the Accent decoration design using HoloNight's selected scheme, accent,
-and title fonts. The Settings page remains deferred; configuration uses labwc XML
-and the existing appearance-adapter CLI.
+and title fonts. [Window titlebar](../../../holonight-settings/docs/sdd/labwc-titlebar.md)
+edits only the native button layout. Install the
+[adapter protocol](../../../holonight-appearance-adapters/docs/labwc-theme.md#native-titlebar-layout)
+before Settings. Older adapters disable editing. No Shell session default,
+Config schema or theme ownership record changes.
+
+Verify the installed adapter with the component’s `tests/labwc_smoke.py`
+using the staged executable and a disposable output directory. It adds Shade
+to a running headless labwc, checks the icon and window content after rolling
+up, and repeats after restart. Run Settings controls acceptance with the
+installed Qt provider in HoloNight and Fusion, plus a non-labwc session.
 
 | Repository | Responsibility |
 | --- | --- |
