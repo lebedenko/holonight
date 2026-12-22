@@ -68,3 +68,10 @@ HoloNight Desktop, then labwc again. In each session record
 markers. Expect /usr/bin/labwc, the private path, then /usr/bin/labwc.
 Compare appearance, keyboard shortcuts, Settings, workspace activation, portal
 dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
+
+## Roadmap
+
+- M1 is complete. The opt-in compositor and both session selectors remain available.
+- [M1.1 managed appearance](managed-labwc-appearance.md) follows M1. Verify
+  physical login and switching in both sessions before closing this milestone.
+- M2 remains gated on that acceptance.
