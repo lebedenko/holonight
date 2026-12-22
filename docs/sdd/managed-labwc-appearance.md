@@ -1,5 +1,7 @@
 # M1.1 managed labwc appearance
 
+**Status** — Complete.
+
 Install [Appearance Adapters](../../holonight-appearance-adapters/docs/labwc-theme.md)
 before [Shell](../../holonight-shell/docs/sdd/managed-wayland-sessions.md).
 Both Desktop and labwc retain their existing executable and login selection.
@@ -49,4 +51,8 @@ and 1.25×, switched from dark to light, and exercised invalid saves, atomic
 replacement, unchanged saves, native override reload and Shell restart.
 A separate isolated virtual keyboard capture showed the switcher on both
 executables. The GTK test client has no matching desktop icon and used the
-native fallback. Physical UWSM login and interactive Settings remain pending.
+native fallback.
+
+After reboot, the user verified the desktop appearance and live reload from
+Settings and reported no remaining issues. The full physical session-switching
+sequence remains part of M2 acceptance.
