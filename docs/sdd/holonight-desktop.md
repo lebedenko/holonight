@@ -1,12 +1,12 @@
 # HoloNight Desktop on Arch
 
-HoloNight Desktop is an experimental login choice. It keeps the labwc integration
-and its limitations while giving the compositor an independently testable build.
+HoloNight Desktop is an experimental login choice. It extends the labwc integration
+with [authoritative workspace membership](workspace-membership.md).
 The default build, installation, greeter preference and other sessions stay unchanged.
 
 ## Install and remove
 
-Run `./scripts/install.sh holonight-shell holonight-wm` to install Shell and the
+Run `./scripts/install.sh holonight-system-services holonight-shell holonight-wm` to install Shell and the
 session together. With a compatible Shell already installed, use
 `./scripts/install.sh holonight-wm`. Add `--check` for preflight. If user-local
 CMake packages shadow host providers, run with `CMAKE_PREFIX_PATH=/usr`.
@@ -74,4 +74,6 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
 - M1 is complete. The opt-in compositor and both session selectors remain available.
 - [M1.1 managed appearance](managed-labwc-appearance.md) is complete. Post-reboot
   appearance and live Settings reload passed.
-- M2 still requires the physical session-switching sequence above.
+- [M2](workspace-membership.md) is implemented, awaiting physical acceptance.
+  Verify the global grid, grouped cards and global grid again in the sequence above.
+  Check window moves, pinning, exact activation, desktop menu and wallpapers.

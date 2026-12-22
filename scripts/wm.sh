@@ -21,12 +21,17 @@ meson setup "${setup[@]}" "$build" "$source_dir" --prefix=/usr --buildtype=relea
 meson compile -C "$build" labwc
 case ${1:-build} in
   smoke)
+    protocol=protocols/holonight-workspace-membership-v1.xml
+    cmp "$source_dir/$protocol" "$root/holonight-system-services/$protocol"
     cd "$root/holonight-shell"
     for dir in /usr/bin "$build"; do
       test -x "$dir/labwc"
-      python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin" \
+      expected=0
+      if [[ "$dir" == "$build" ]]; then expected=1; fi
+      python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
+        HOLONIGHT_EXPECT_MEMBERSHIP="$expected" \
         HOLONIGHT_LABWC_PROTOCOL_PROBE="$root/holonight-system-services/build/dev/tests/labwc_protocol_smoke" \
-        bash scripts/labwc-runtime-smoke.sh build/dev/holonight-shell build/dev/tests/labwc_workspace_smoke
+        bash scripts/labwc-runtime-smoke.sh build/dev/holonight-shell build/dev/tests/labwc_workspace_smoke "$((1 + expected))" keep-outputs
     done ;;
   nested)
     : "${WAYLAND_DISPLAY:?A parent Wayland session is required}"
