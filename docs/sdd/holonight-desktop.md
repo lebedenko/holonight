@@ -74,6 +74,5 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
 - M1 is complete. The opt-in compositor and both session selectors remain available.
 - [M1.1 managed appearance](managed-labwc-appearance.md) is complete. Post-reboot
   appearance and live Settings reload passed.
-- [M2](workspace-membership.md) is implemented, awaiting physical acceptance.
-  Verify the global grid, grouped cards and global grid again in the sequence above.
-  Check window moves, pinning, exact activation, desktop menu and wallpapers.
+- [M2](workspace-membership.md) is complete. Physical checks passed on both
+  standard labwc and HoloNight Desktop.
