@@ -12,6 +12,7 @@ class Component:
     hooks: tuple = ()
 
 
+WM = 'holonight-wm'
 GRUB = 'holonight-grub'
 ASSET_ONLY_SUBMODULES = ('holonight-wallpapers', GRUB)
 
@@ -33,6 +34,8 @@ CATALOG = {
     'holonight-file-browser': Component(('holonight-search', 'holonight-system-services', 'holonight-images',
                                         'holonight-thumbnails'), packages=('qmarkdown', 'md4c')),
     'holonight-shell': Component(('holonight-qt', 'holonight-system-services'), packages=('libsecret', 'polkit', 'polkit-qt6', 'uwsm', 'tomlplusplus'), hooks=('services',)),
+    WM: Component(('holonight-shell',), packages=('labwc', 'wlroots0.20', 'meson', 'libcap',
+                                                   'libsfdo', 'xorg-xwayland')),
     'holonightd': Component(packages=('sqlite', 'ripgrep'), hooks=('services',)),
     'holonight-settings': Component(('holonight-config', 'holonight-shell', 'holonight-system-services',
                                     'holonight-qt', 'holonight-file-browser'), hooks=('desktop',)),
@@ -53,7 +56,7 @@ CATALOG = {
     'holonight-greeter': Component(('holonight-qt',), packages=('greetd', 'cage'), hooks=('greeter',)),
     'holonight-hyprlock': Component(packages=('hyprlock',)),
 }
-DESKTOP_COMPONENTS = tuple(name for name in CATALOG if name != GRUB)
+DESKTOP_COMPONENTS = tuple(name for name in CATALOG if name not in (GRUB, WM))
 BASE_PACKAGES = ('base-devel', 'cmake', 'ninja', 'git', 'pkgconf', 'python', 'qt6-base',
                  'qt6-declarative', 'qt6-svg', 'wayland', 'wayland-protocols', 'nlohmann-json')
 
@@ -77,6 +80,9 @@ def select(names, installed, removing=False):
     while True:
         dependents = {name for name in installed if name in CATALOG
                       and set(CATALOG[name].dependencies) & chosen} - chosen
+        if not removing and WM not in names:
+            # Runtime-only consumer. Shell upgrades do not rebuild the opt-in fork.
+            dependents.discard(WM)
         if not dependents:
             break
         if removing:

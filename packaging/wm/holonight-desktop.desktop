@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=HoloNight Desktop
+Exec=/usr/bin/holonight-session desktop
+TryExec=/usr/lib/holonight-wm/labwc
+DesktopNames=HoloNight-Labwc;HoloNight;labwc;
+Type=Application

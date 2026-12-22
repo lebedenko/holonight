@@ -1,0 +1,70 @@
+# HoloNight Desktop on Arch
+
+HoloNight Desktop is an experimental login choice. It keeps the labwc integration
+and its limitations while giving the compositor an independently testable build.
+The default build, installation, greeter preference and other sessions stay unchanged.
+
+## Install and remove
+
+Run `./scripts/install.sh holonight-shell holonight-wm` to install Shell and the
+session together. With a compatible Shell already installed, use
+`./scripts/install.sh holonight-wm`. Add `--check` for preflight. If user-local
+CMake packages shadow host providers, run with `CMAKE_PREFIX_PATH=/usr`.
+The installer may rebuild installed Shell consumers such as Settings.
+
+The umbrella stages just `/usr/lib/holonight-wm/labwc` (0755) and
+`/usr/share/wayland-sessions/holonight-desktop.desktop` (0644) for WM.
+The usual manifest, collision checks, transaction recovery and conservative
+removal apply. From another session use `./scripts/uninstall.sh holonight-wm`.
+Leave the Arch labwc package installed for its helpers, translations, shared
+assets and independent system compositor. Fedora installation is unsupported.
+
+## Build and maintenance
+
+[Upstream 0.20.3](https://github.com/labwc/labwc/releases/tag/0.20.3) peels to
+`e0a3970b0c70e321814e8004ff7c6dbc7aeaf884`. The fork retains all upstream
+sources and licensing. Shell owns selection and startup. The umbrella owns the
+session file, Meson wrapper and pin. Keep native CMake quality checks separate.
+
+Use host wlroots-0.20 >= 0.20.1 and < 0.21.0. The [Arch recipe](https://gitlab.archlinux.org/archlinux/packaging/packages/labwc/-/blob/main/PKGBUILD)
+for 0.20.3-2 has no patches. Both builds use /usr, PIE and enabled auto features.
+Our release build disables man pages and downloads, compiles only labwc and
+omits Arch's CAP_SYS_NICE grant. Scheduling priority under load may differ.
+Run `scripts/wm.sh build` for incremental development or `scripts/wm.sh fresh`
+for a new independent directory.
+
+After submodule initialization restore the local tracking remote once:
+
+```sh
+git -C holonight-wm remote add upstream https://github.com/labwc/labwc.git
+git -C holonight-wm fetch upstream --tags
+scripts/wm.sh status
+scripts/wm.sh diff
+```
+
+Review tag provenance, release changes, wlroots requirements and Arch patches.
+Compare the candidate commit against the verified tag and inspect the working
+tree. Test the new baseline before fast-forwarding fork main. Publish approved
+provider commits before updating and publishing umbrella pins. Never overwrite
+divergent history.
+
+## Session and acceptance
+
+The greeter checks an absolute TryExec. Shell maps `desktop` to the private
+executable before using the labwc configuration, keyboard, appearance, portal,
+finalization and logout paths. UWSM receives the absolute path and
+`HoloNight-Labwc:HoloNight:labwc`. Direct mode also requires that executable.
+The original selector resolves labwc on PATH.
+
+Build Shell, its labwc_workspace_smoke and System Services' labwc_protocol_smoke
+in their respective build/dev trees. Run `scripts/wm.sh smoke` to compare both
+compositors on isolated buses, then `scripts/wm.sh nested` from Wayland for
+interactive checks with temporary configuration and no host audio or system bus.
+Stage into a disposable root and verify ownership, collisions and removal.
+
+At the greeter keep the original default. Log into HoloNight (labwc), then
+HoloNight Desktop, then labwc again. In each session record
+`readlink -f "/proc/$LABWC_PID/exe"` and check the user manager for stale
+markers. Expect /usr/bin/labwc, the private path, then /usr/bin/labwc.
+Compare appearance, keyboard shortcuts, Settings, workspace activation, portal
+dialogs, screenshots and normal logout. Physical acceptance gates milestone two.

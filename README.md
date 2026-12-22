@@ -12,6 +12,7 @@ implementation stays in the component repositories.
 |---|---|---|
 | `holonight-qt` | Shared Qt/QML design system and reusable primitives | Pinned submodule |
 | `holonight-shell` | Desktop shell and system surfaces | Pinned submodule |
+| [`holonight-wm`](docs/sdd/holonight-desktop.md) | HoloNight Desktop experimental labwc fork | Opt-in Arch submodule |
 | `holonight-icons` | Shared icon assets | Pinned submodule |
 | `holonight-wallpapers` | Desktop wallpaper collection | Pinned submodule |
 | [`holonight-grub`](holonight-grub/README.md) | Standalone GRUB theme archive | Opt-in pinned submodule |

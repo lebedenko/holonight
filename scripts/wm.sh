@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+source_dir="$root/holonight-wm"
+build="$root/build/wm"
+case ${1:-build} in
+  status)
+    git -C "$source_dir" status -sb
+    exec git -C "$source_dir" log --oneline --left-right HEAD...upstream/master ;;
+  diff) exec git -C "$source_dir" diff 0.20.3 ;;
+  fresh) mkdir -p "$root/build"; build=$(mktemp -d "$root/build/wm-fresh-XXXXXX") ;;
+  build) build=${2:-$build} ;;
+  nested|smoke) ;;
+  *) echo "usage: $0 {build|fresh|nested|smoke|status|diff}" >&2; exit 2 ;;
+esac
+setup=()
+if [[ -f "$build/meson-private/coredata.dat" ]]; then setup+=(--reconfigure); fi
+meson setup "${setup[@]}" "$build" "$source_dir" --prefix=/usr --buildtype=release \
+  --wrap-mode=nodownload --auto-features=enabled -Db_pie=true -Dman-pages=disabled
+meson compile -C "$build" labwc
+case ${1:-build} in
+  smoke)
+    cd "$root/holonight-shell"
+    for dir in /usr/bin "$build"; do
+      test -x "$dir/labwc"
+      python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin" \
+        HOLONIGHT_LABWC_PROTOCOL_PROBE="$root/holonight-system-services/build/dev/tests/labwc_protocol_smoke" \
+        bash scripts/labwc-runtime-smoke.sh build/dev/holonight-shell build/dev/tests/labwc_workspace_smoke
+    done ;;
+  nested)
+    : "${WAYLAND_DISPLAY:?A parent Wayland session is required}"
+    parent=$WAYLAND_DISPLAY
+    [[ "$parent" == /* ]] || parent="$XDG_RUNTIME_DIR/$parent"
+    exec python3 "$root/holonight-shell/scripts/run-isolated-test.py" env \
+      WAYLAND_DISPLAY="$parent" WLR_BACKENDS=wayland LABWC_UPDATE_ACTIVATION_ENV=0 \
+      XDG_CURRENT_DESKTOP=HoloNight-Labwc:HoloNight:labwc XDG_DATA_DIRS=/usr/share \
+      QT_QPA_PLATFORM=wayland "$build/labwc" -C "$root/holonight-shell/data/session/labwc" \
+      -s holonight-shell ;;
+esac

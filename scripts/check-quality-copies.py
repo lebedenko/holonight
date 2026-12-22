@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from install_catalog import ASSET_ONLY_SUBMODULES
+from install_catalog import ASSET_ONLY_SUBMODULES, WM
 
 root = Path(__file__).resolve().parents[1]
 paths = subprocess.check_output(['git', 'config', '--file', str(root / '.gitmodules'),
@@ -15,7 +15,7 @@ helpers = {name: (root / 'scripts' / name).read_bytes()
 drift = False
 for line in paths.splitlines():
     component = line.split(maxsplit=1)[1]
-    if component in ASSET_ONLY_SUBMODULES:
+    if component in (*ASSET_ONLY_SUBMODULES, WM):
         continue
     for name, expected in helpers.items():
         relative = Path(component) / 'scripts' / name

@@ -16,7 +16,7 @@ import tempfile
 
 import install_fedora
 from install_catalog import (ASSET_ONLY_SUBMODULES, BASE_PACKAGES, CATALOG, DESKTOP_COMPONENTS,
-                             GRUB, select, stage_wallpapers)
+                             GRUB, WM, select, stage_wallpapers)
 from install_state import (STATE, RUNTIME, ancestors, atomic, digest, inventory, lock,
                            manifest_text, parse_manifest, protected_ancestors, protected_copy, read_manifest, row_state, snapshot, sync)
 
@@ -93,6 +93,9 @@ def source_identity(name):
             checksum.update(str(path.lstat().st_mode).encode())
         else:
             checksum.update(b'missing-or-submodule')
+    if name == WM:
+        for helper in ('scripts/wm.sh', 'packaging/wm/holonight-desktop.desktop'):
+            checksum.update(digest(ROOT / helper).encode())
     return {'revision': revision, 'identity': checksum.hexdigest(), 'dirty': bool(status)}
 
 
@@ -124,12 +127,24 @@ def stage_grub(source, work, payload):
     archive.chmod(0o644)
 
 
+def check_wm_shell(root):
+    launcher = root / 'usr/bin/holonight-session'
+    if (not os.access(launcher, os.X_OK) or '/usr/lib/holonight-wm/labwc' not in launcher.read_text()
+            or not os.access(root / 'usr/bin/holonight-shell', os.X_OK)):
+        raise ValueError('HoloNight Desktop requires a compatible Shell. Install holonight-shell holonight-wm together.')
+
+
 def preflight(selection, pinned, *, root=Path('/'), check=False, yes=False):
     platform = distribution()
     if platform not in ('arch', 'fedora'):
         raise ValueError('source installation requires Arch Linux, an Arch derivative, or Fedora')
     if os.environ.get('HOLONIGHT_EXTERNAL_PREFIX'):
         raise ValueError('system deployment requires package-managed external libraries')
+    if WM in selection:
+        if platform != 'arch':
+            raise ValueError('HoloNight WM is Arch-only and unsupported on Fedora')
+        if 'holonight-shell' not in selection:
+            check_wm_shell(root)
     if GRUB in selection:
         grub_prerequisites(platform)
     if selection and not set(selection) - set(ASSET_ONLY_SUBMODULES):
@@ -157,6 +172,9 @@ def preflight(selection, pinned, *, root=Path('/'), check=False, yes=False):
             if 'desktop' in CATALOG[name].hooks:
                 packages.add('desktop-file-utils')
         run('pacman', '-T', *sorted(packages))
+        if WM in selection:
+            run('pkg-config', '--exists', 'wlroots-0.20 >= 0.20.1', 'wlroots-0.20 < 0.21.0')
+            run('pacman', '-Qk', 'labwc')
     run('c++', '-std=c++23', '-x', 'c++', '-fsyntax-only', '-',
         input='#include <expected>\nint main(){std::expected<int,int> v(1); return *v-1;}\n', text=True)
     if 'holonight-greeter' in selection:
@@ -264,6 +282,14 @@ def prepare(selection, args):
             options += [f'HOLONIGHT_QML_IMPORT_PATH={qml_paths}']
         if name == 'holonight-wallpapers':
             stage_wallpapers(source, payload / 'usr/share/backgrounds/holonight')
+        elif name == WM:
+            if 'holonight-shell' in selection:
+                check_wm_shell(attempt / 'holonight-shell')
+            options = ['scripts/wm.sh', 'build']
+            run(ROOT / options[0], options[1], build)
+            run('install', '-Dm755', build / 'labwc', payload / 'usr/lib/holonight-wm/labwc')
+            entry = 'holonight-desktop.desktop'
+            run('install', '-Dm644', ROOT / 'packaging/wm' / entry, payload / 'usr/share/wayland-sessions' / entry)
         elif name == GRUB:
             stage_grub(source, attempt / 'grub-build', payload)
         elif name == 'holonight-icons':
@@ -497,7 +523,7 @@ def new_transaction(root, state, selection, incoming, removing, attempt=None, de
                 if actual and actual[0] != 'd':
                     raise ValueError(f'installation directory is occupied: {path}')
             elif actual and not prior:
-                if runtime_path(name) or name in PORTAL_DESCRIPTORS:
+                if row[0] == WM or runtime_path(name) or name in PORTAL_DESCRIPTORS:
                     raise ValueError(f'unmanaged collision at protected destination: {path}; resolve it manually')
                 if actual[0] == 'd':
                     raise ValueError(f'installation destination is a directory: {path}')
@@ -895,6 +921,8 @@ def deploy(args):
         installed = {r[0] for r in old.values() if r[2] != 'd'}
         if distribution() == 'fedora':
             installed.discard('holonight-pkg-manager')
+        if WM in record['selection'] and 'holonight-shell' not in record['selection']:
+            check_wm_shell(args.root)
         expanded = select(record['selection'], installed)
         if expanded != record['selection']:
             raise ValueError('installed dependents changed since preparation; prepare again')

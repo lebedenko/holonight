@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from install_catalog import ASSET_ONLY_SUBMODULES
+from install_catalog import ASSET_ONLY_SUBMODULES, WM
 
 spec = importlib.util.spec_from_file_location('container_launcher', ROOT / 'scripts/ci/container.py')
 launcher = importlib.util.module_from_spec(spec)
@@ -99,7 +99,7 @@ class Acceptance(unittest.TestCase):
         repositories = [line.split(None, 1)[1] for line in declared.splitlines()]
         self.assertTrue(repositories)
         for repository in repositories:
-            if repository in ASSET_ONLY_SUBMODULES:
+            if repository in (*ASSET_ONLY_SUBMODULES, WM):
                 continue
             with self.subTest(repository=repository):
                 self.assertEqual((ROOT / repository / 'scripts/ci/image.txt').read_text().strip(), expected)
