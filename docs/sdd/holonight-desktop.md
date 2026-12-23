@@ -81,3 +81,6 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
   checks passed on stock labwc, on HoloNight Desktop and after returning to stock labwc.
 - [M5 spatial workspace previews](workspace-spatial-layout.md) adds monitor
   topology and stacking. Physical acceptance is pending.
+- [M6 and M7 interactive workspace overview](interactive-workspace-overview.md)
+  adds inspection, window actions and placement across outputs. Physical
+  acceptance is pending.
