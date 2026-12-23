@@ -36,7 +36,7 @@ for a new independent directory.
 After submodule initialization restore the local tracking remote once:
 
 ```sh
-git -C holonight-wm remote add upstream https://github.com/labwc/labwc.git
+git -C holonight-wm remote add upstream git@github.com:labwc/labwc.git
 git -C holonight-wm fetch upstream --tags
 scripts/wm.sh status
 scripts/wm.sh diff
