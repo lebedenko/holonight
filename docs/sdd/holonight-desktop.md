@@ -76,5 +76,6 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
   appearance and live Settings reload passed.
 - [M2](workspace-membership.md) is complete. Physical checks passed on both
   standard labwc and HoloNight Desktop.
-- [M3 live workspace previews](workspace-previews.md) is verified on HoloNight Desktop. The return to stock labwc is pending.
-- [M4 workspace window moves](workspace-window-moves.md) is implemented locally. Physical acceptance is pending.
+- [M3 live workspace previews](workspace-previews.md) is complete. Physical checks passed on HoloNight Desktop and after returning to stock labwc.
+- [M4 workspace window moves](workspace-window-moves.md) is complete. Physical
+  checks passed on stock labwc, on HoloNight Desktop and after returning to stock labwc.

@@ -43,8 +43,12 @@ under a disposable root. Coordinate pins together after local verification.
 
 ## Physical acceptance
 
-Finish the M3 return to stock labwc before any separately authorized live
-deployment. In HoloNight Desktop repeat both input paths, check active desktop,
-occupancy, live previews and exact activation, then check native shortcuts,
-Alt+Tab and taskbar inventory. Return to stock labwc and verify the session
-markers and private capabilities are gone. Physical acceptance remains pending.
+M3 passed its return-to-stock check. M4 passed physical acceptance across all
+three sessions.
+
+1. HoloNight (labwc) passed the baseline checks on stock labwc.
+2. On HoloNight Desktop, keyboard and drag moves kept the active desktop
+   unchanged. Workspace occupancy, live previews, exact window activation,
+   native shortcuts, Alt+Tab and taskbar inventory all passed.
+3. After returning to stock labwc, the HoloNight Desktop session markers and
+   private capabilities were absent.
