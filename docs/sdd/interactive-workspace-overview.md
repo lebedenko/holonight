@@ -26,7 +26,7 @@ and wlr-randr to compare stock and private sessions. Stage System Services,
 Shell and WM together under a disposable installer root. Inspect both schemes
 and verify capture reuse across output changes.
 
-Physical acceptance remains open. Check unequal monitors and hot unplug
+Check unequal monitors and hot unplug
 during drag, overlapping terminals, unsaved application prompts, fixed
 position rules and input accessibility. Check stock labwc before and after
 HoloNight Desktop.
@@ -45,3 +45,9 @@ and 40 inspection changes. A modified test document received minimize,
 restore and normal close, presented its save prompt and stayed open.
 Headless Sway passed. Hyprland coverage included provider tests, the QML
 integration check and live monitor discovery.
+
+## Physical acceptance
+
+All M6 and M7 checks passed with two monitors. The
+[monitor configuration follow-up](holonight-desktop.md#follow-up-for-monitor-configuration)
+tracks automatic display placement separately.

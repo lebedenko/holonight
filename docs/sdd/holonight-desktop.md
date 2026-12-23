@@ -82,5 +82,11 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
 - [M5 spatial workspace previews](workspace-spatial-layout.md) is complete.
   Physical testing passed with no reported issues.
 - [M6 and M7 interactive workspace overview](interactive-workspace-overview.md)
-  adds inspection, window actions and placement across outputs. Physical
-  acceptance is pending.
+  are complete. All physical checks passed with two monitors.
+
+## Follow-up for monitor configuration
+
+In the tested setup, HoloNight Desktop automatically placed the second
+monitor to the left of the existing display when connected. Hyprland placed
+it to the right. A future design should define how to position newly
+connected monitors and how users can configure the arrangement in Settings.
