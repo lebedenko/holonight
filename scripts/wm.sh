@@ -23,14 +23,14 @@ case ${1:-build} in
   smoke)
     protocol=protocols/holonight-workspace-membership-v1.xml
     cmp "$source_dir/$protocol" "$root/holonight-system-services/$protocol"
-    grep -q 'name="holonight_workspace_observation_v1" version="2"' "$source_dir/$protocol"
+    grep -q 'name="holonight_workspace_observation_v1" version="3"' "$source_dir/$protocol"
     cd "$root/holonight-shell"
     for dir in /usr/bin "$build"; do
       test -x "$dir/labwc"
       expected=0
       if [[ "$dir" == "$build" ]]; then expected=1; fi
       python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
-        HOLONIGHT_EXPECT_CAPTURE="$expected" HOLONIGHT_EXPECT_MEMBERSHIP="$expected" \
+        HOLONIGHT_EXPECT_MOVES="$expected" HOLONIGHT_EXPECT_CAPTURE="$expected" HOLONIGHT_EXPECT_MEMBERSHIP="$expected" \
         HOLONIGHT_LABWC_PROTOCOL_PROBE="$root/holonight-system-services/build/dev/tests/labwc_protocol_smoke" \
         bash scripts/labwc-runtime-smoke.sh build/dev/holonight-shell build/dev/tests/labwc_workspace_smoke "$((1 + expected))" keep-outputs
     done ;;
