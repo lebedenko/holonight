@@ -42,5 +42,10 @@ input and the list can activate covered windows. Exercise moves and cancellation
 in both schemes in a nested session. Stage all three components together with
 the umbrella installer under a disposable root.
 
-Physical acceptance remains pending a separately authorized live installation.
 Check stock labwc first, then HoloNight Desktop, then return to stock labwc.
+
+## Physical acceptance
+
+Physical testing passed on 23 December 2026 with no reported issues.
+The 3840 × 2160 screenshot shows overlapping windows on workspaces 2 and 3
+and the empty indicator on active workspace 4.
