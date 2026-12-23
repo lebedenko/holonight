@@ -79,3 +79,5 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
 - [M3 live workspace previews](workspace-previews.md) is complete. Physical checks passed on HoloNight Desktop and after returning to stock labwc.
 - [M4 workspace window moves](workspace-window-moves.md) is complete. Physical
   checks passed on stock labwc, on HoloNight Desktop and after returning to stock labwc.
+- [M5 spatial workspace previews](workspace-spatial-layout.md) adds monitor
+  topology and stacking. Physical acceptance is pending.

@@ -23,7 +23,8 @@ case ${1:-build} in
   smoke)
     protocol=protocols/holonight-workspace-membership-v1.xml
     cmp "$source_dir/$protocol" "$root/holonight-system-services/$protocol"
-    grep -q 'name="holonight_workspace_observation_v1" version="3"' "$source_dir/$protocol"
+    grep -q 'name="holonight_workspace_observation_v1" version="4"' "$source_dir/$protocol"
+    grep -q 'name="holonight_workspace_layout_v1" version="4"' "$source_dir/$protocol"
     cd "$root/holonight-shell"
     for dir in /usr/bin "$build"; do
       test -x "$dir/labwc"
