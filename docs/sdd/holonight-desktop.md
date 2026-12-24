@@ -87,5 +87,5 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
   testing passed on HoloNight Desktop and after returning to stock labwc.
 - [M9 display modes and fractional scaling](display-modes.md) is complete.
   The laptop and external monitor passed physical acceptance.
-- [M10 display enablement and external-only mode](display-enablement.md)
-  adds per-combination enablement and panel recovery. Physical acceptance is pending.
+- [M10 display enablement and external-only mode](display-enablement.md) is complete.
+  The laptop panel and external monitor passed physical acceptance.

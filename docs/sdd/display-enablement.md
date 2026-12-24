@@ -28,7 +28,12 @@ the active monitor during and after a preview, and checks restart, reconnect,
 power saving, client loss, timeout, failed saves and locking. Backend failures
 use the WM test double.
 
-## Physical acceptance pending
+## Physical acceptance
+
+Physical acceptance passed on 2026-12-24 with eDP-1 and DP-3. The existing
+window placement and restoration behavior was accepted without changes.
+
+### Regression checklist
 
 Repeat the [M9 hardware matrix](display-modes.md) in laptop-only, external-only
 and extended configurations. Include vertical stacks, fractional scales, mixed
