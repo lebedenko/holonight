@@ -1,5 +1,8 @@
 # HoloNight Desktop on Arch
 
+**Phase I — Desktop foundation is complete.** The active roadmap continues
+with [Phase II — Desktop functionality](desktop-functionality.md) at M13.
+
 HoloNight Desktop is an experimental login choice. It extends the labwc integration
 with [authoritative workspace membership](workspace-membership.md) and
 [keyboard layout management](keyboard-layout.md).
@@ -70,7 +73,7 @@ markers. Expect /usr/bin/labwc, the private path, then /usr/bin/labwc.
 Compare appearance, keyboard shortcuts, Settings, workspace activation, portal
 dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
 
-## Roadmap
+## Phase I milestones
 
 - M1 is complete. The opt-in compositor and both session selectors remain available.
 - [M1.1 managed appearance](managed-labwc-appearance.md) is complete. Post-reboot
@@ -92,3 +95,5 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
   The laptop panel and external monitor passed physical acceptance.
 - [M11 persistent per-monitor wallpapers](monitor-wallpapers.md) is complete.
   Physical acceptance passed in Hyprland, Sway, stock labwc and HoloNight Desktop.
+- [M12 keyboard layouts](keyboard-layout.md) is complete. Physical acceptance
+  passed on HoloNight Desktop, including the top-bar popup retest.
