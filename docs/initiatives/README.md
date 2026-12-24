@@ -18,6 +18,8 @@ tests, and commits.
 
 - [Shared File UI Controls](shared-file-ui-controls/README.md) — Implemented, published and pinned; native functional acceptance passed, with visual fine-tuning deferred to the participating repositories.
 
+- [Persistent per-monitor wallpapers](wallpapers/monitor-assignments.md) — M11 complete. Physical acceptance passed in Hyprland, Sway, stock labwc and HoloNight Desktop.
+
 ## Deferred backlog
 
 | Initiative | Status | Priority | Scheduling |
@@ -25,7 +27,6 @@ tests, and commits.
 | [Reproducible VM Acceptance](reproducible-vm-acceptance/README.md) | Draft | Unscheduled | Implementation deferred to a later session |
 | [GTK Visual Fidelity](gtk-visual-fidelity/README.md) | Draft | Low | Deferred until explicitly prioritized |
 | [Sidebar Extension Registration](sidebar-extension-registration/README.md) | Draft | Unscheduled | Local Shell sidebar acceptance passed |
-| [Wallpapers swap between monitors](wallpapers/monitor-assignments.md) | Open | Unscheduled | Deferred to wallpaper work |
 
 - [Files refactoring and onboarding](files-holonight-alignment/README.md) — Accepted; Files published and pinned; final integration review pending.
 

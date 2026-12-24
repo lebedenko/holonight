@@ -89,3 +89,5 @@ dialogs, screenshots and normal logout. Physical acceptance gates milestone two.
   The laptop and external monitor passed physical acceptance.
 - [M10 display enablement and external-only mode](display-enablement.md) is complete.
   The laptop panel and external monitor passed physical acceptance.
+- [M11 persistent per-monitor wallpapers](monitor-wallpapers.md) is complete.
+  Physical acceptance passed in Hyprland, Sway, stock labwc and HoloNight Desktop.
