@@ -72,12 +72,20 @@ if [[ "$2" == 0 ]]; then
 else
   # Use independent state for enablement and the M9 mode regression.
   stop
-  XDG_STATE_HOME="$HOME/enablement" start
   if command -v wtype >/dev/null; then
+    XDG_STATE_HOME="$HOME/wake" start
     "$probe" interrupt
+    # Recreate with the virtual backend's default timing so a wake
+    # reconnect offers the same mode as the disabled monitor.
+    wtype -s 300 -k F11
+    wlr-randr --output HEADLESS-1 --off
+    "$probe" wake
+    "$probe" wake-keep
+    wlr-randr --output HEADLESS-1 --off
+    "$probe" wake-unplug
     stop
-    XDG_STATE_HOME="$HOME/enablement" start
   fi
+  XDG_STATE_HOME="$HOME/enablement" start
   if [[ -n $shell_binary ]]; then
     "$shell_binary" --debug --no-log-file >"$HOME/shell.log" 2>&1 &
     shell_pid=$!
