@@ -23,6 +23,7 @@ case ${1:-build} in
   smoke)
     meson test -C "$build" output-arrangement --print-errorlogs
     cmp "$source_dir/protocols/holonight-output-layout-v1.xml" "$root/holonight-system-services/protocols/holonight-output-layout-v1.xml"
+    grep -q 'name="holonight_output_layout_v1" version="4"' "$source_dir/protocols/holonight-output-layout-v1.xml"
     protocol=protocols/holonight-workspace-membership-v1.xml
     cmp "$source_dir/$protocol" "$root/holonight-system-services/$protocol"
     grep -q 'name="holonight_workspace_observation_v1" version="5"' "$source_dir/$protocol"
@@ -33,7 +34,7 @@ case ${1:-build} in
       expected=0
       if [[ "$dir" == "$build" ]]; then expected=1; fi
       python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
-        bash "$root/scripts/output-layout-smoke.sh" "$root/holonight-system-services/build/dev/tests/output_layout_smoke" "$expected" "${HOLONIGHT_DISPLAY_SETTINGS_PROBE:-}"
+        bash "$root/scripts/output-layout-smoke.sh" "$root/holonight-system-services/build/dev/tests/output_layout_smoke" "$expected" "${HOLONIGHT_DISPLAY_SETTINGS_PROBE:-}" "$root/holonight-shell/build/dev/holonight-shell"
       python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
         HOLONIGHT_EXPECT_MOVES="$expected" HOLONIGHT_EXPECT_CAPTURE="$expected" HOLONIGHT_EXPECT_MEMBERSHIP="$expected" \
         HOLONIGHT_LABWC_PROTOCOL_PROBE="$root/holonight-system-services/build/dev/tests/labwc_protocol_smoke" \
