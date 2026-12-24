@@ -1,7 +1,8 @@
 # HoloNight Desktop on Arch
 
 HoloNight Desktop is an experimental login choice. It extends the labwc integration
-with [authoritative workspace membership](workspace-membership.md).
+with [authoritative workspace membership](workspace-membership.md) and
+[keyboard layout management](keyboard-layout.md).
 The default build, installation, greeter preference and other sessions stay unchanged.
 
 ## Install and remove

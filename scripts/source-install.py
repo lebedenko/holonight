@@ -175,6 +175,8 @@ def preflight(selection, pinned, *, root=Path('/'), check=False, yes=False):
         if WM in selection:
             run('pkg-config', '--exists', 'wlroots-0.20 >= 0.20.1', 'wlroots-0.20 < 0.21.0')
             run('pacman', '-Qk', 'labwc')
+    if 'holonight-settings' in selection:
+        run('pkg-config', '--exists', 'xkbregistry')
     run('c++', '-std=c++23', '-x', 'c++', '-fsyntax-only', '-',
         input='#include <expected>\nint main(){std::expected<int,int> v(1); return *v-1;}\n', text=True)
     if 'holonight-greeter' in selection:

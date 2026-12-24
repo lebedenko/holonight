@@ -38,7 +38,7 @@ CATALOG = {
                                                    'libsfdo', 'xorg-xwayland')),
     'holonightd': Component(packages=('sqlite', 'ripgrep'), hooks=('services',)),
     'holonight-settings': Component(('holonight-config', 'holonight-shell', 'holonight-system-services',
-                                    'holonight-qt', 'holonight-file-browser'), hooks=('desktop',)),
+                                    'holonight-qt', 'holonight-file-browser'), packages=('libxkbcommon',), hooks=('desktop',)),
     'holonight-viewer': Component(('holonight-qt', 'holonight-images', 'holonight-thumbnails',
                                   'holonight-file-browser'), hooks=('desktop', 'viewer')),
     'holonight-files': Component(('holonight-file-browser', 'holonight-qt', 'holonight-images',

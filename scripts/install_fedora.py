@@ -17,6 +17,7 @@ BASE = {
     'wayland-protocols-devel', 'json-devel',
 }
 PACKAGES = {
+    'libxkbcommon': ('libxkbcommon-devel',),
     'tomlplusplus': ('tomlplusplus-devel',),
     'libpulse': ('pulseaudio-libs-devel',),
     'layer-shell-qt': ('layer-shell-qt-devel',),

@@ -21,7 +21,8 @@ meson setup "${setup[@]}" "$build" "$source_dir" --prefix=/usr --buildtype=relea
 meson compile -C "$build" labwc
 case ${1:-build} in
   smoke)
-    meson test -C "$build" output-arrangement --print-errorlogs
+    meson test -C "$build" keyboard-config output-arrangement --print-errorlogs
+    cmp "$source_dir/protocols/holonight-keyboard-layout-v1.xml" "$root/holonight-system-services/protocols/holonight-keyboard-layout-v1.xml"
     cmp "$source_dir/protocols/holonight-output-layout-v1.xml" "$root/holonight-system-services/protocols/holonight-output-layout-v1.xml"
     grep -q 'name="holonight_output_layout_v1" version="4"' "$source_dir/protocols/holonight-output-layout-v1.xml"
     protocol=protocols/holonight-workspace-membership-v1.xml
@@ -33,6 +34,8 @@ case ${1:-build} in
       test -x "$dir/labwc"
       expected=0
       if [[ "$dir" == "$build" ]]; then expected=1; fi
+      python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin" \
+        bash "$root/scripts/keyboard-layout-smoke.sh" "$root/holonight-system-services/build/dev/tests/keyboard_layout_smoke" "$expected" "${HOLONIGHT_DISPLAY_SETTINGS_PROBE:-}"
       python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
         bash "$root/scripts/output-layout-smoke.sh" "$root/holonight-system-services/build/dev/tests/output_layout_smoke" "$expected" "${HOLONIGHT_DISPLAY_SETTINGS_PROBE:-}" "$root/holonight-shell/build/dev/holonight-shell"
       python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
