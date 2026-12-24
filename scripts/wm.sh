@@ -32,7 +32,7 @@ case ${1:-build} in
       test -x "$dir/labwc"
       expected=0
       if [[ "$dir" == "$build" ]]; then expected=1; fi
-      python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin" \
+      python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
         bash "$root/scripts/output-layout-smoke.sh" "$root/holonight-system-services/build/dev/tests/output_layout_smoke" "$expected" "${HOLONIGHT_DISPLAY_SETTINGS_PROBE:-}"
       python3 scripts/run-isolated-test.py --hide-host env PATH="$dir:/usr/bin${WTYPE_DIR:+:$WTYPE_DIR}" \
         HOLONIGHT_EXPECT_MOVES="$expected" HOLONIGHT_EXPECT_CAPTURE="$expected" HOLONIGHT_EXPECT_MEMBERSHIP="$expected" \
