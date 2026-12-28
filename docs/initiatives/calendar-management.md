@@ -18,6 +18,10 @@ The installed calendar client also provides color resolution. Calendar1 adds
 collection metadata without changing existing fields. Test duplicate UIDs,
 cache upgrades and the keyboard picker against the same staged provider.
 
+The final Shell pin adds activeEvents alongside upcomingEvents. Check offline
+start and end transitions, reminder boundaries, and both sidebar tabs with
+the offscreen harness. No deployment or remote event changes are required.
+
 Run the Config document and installed consumer checks, Shell calendar, HTTP,
 sidebar and package tests, and Settings document, calendar startup and package
 tests. Check both built-in themes offscreen and run QML lint and registration.
