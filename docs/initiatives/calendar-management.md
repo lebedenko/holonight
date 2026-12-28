@@ -14,6 +14,10 @@ Install Shell's schema and calendar client together before rebuilding Settings.
 New ICS entries use hostname and url_keyring_key. Test legacy removal and
 replacement with a fake keyring before using live accounts.
 
+The installed calendar client also provides color resolution. Calendar1 adds
+collection metadata without changing existing fields. Test duplicate UIDs,
+cache upgrades and the keyboard picker against the same staged provider.
+
 Run the Config document and installed consumer checks, Shell calendar, HTTP,
 sidebar and package tests, and Settings document, calendar startup and package
 tests. Check both built-in themes offscreen and run QML lint and registration.
