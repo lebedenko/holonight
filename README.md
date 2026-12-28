@@ -264,6 +264,37 @@ Managed HoloNight login entries require UWSM and the selected compositor. See th
 [session coordination note](docs/initiatives/managed-wayland-sessions.md) for portal
 package recommendations, migration and isolated login acceptance.
 
+## Desktop shortcuts
+
+Open **Settings → Shortcuts**, enable management and choose **Edit** beside
+an action. Record one combination at a time. Add more alternatives or
+choose keys manually if the compositor intercepts a combination. Escape
+cancels recording. Use **Save** to apply your edits or **Discard** to
+reload the saved profile.
+
+Enabling management replaces personal keybindings in the private Desktop
+and stock labwc configuration with native defaults and your assignments.
+The original rc.xml and its unrelated preferences stay intact. Hyprland
+and Sway keep their selected native files. Approving a replacement applies
+to that combination across managed sessions. A newly detected conflict
+can leave an assignment inactive. Layout switching stays protected.
+
+Use **Add application** for an installed desktop entry or **Add command**
+for a program with quoted arguments. For a pipeline enter an explicit
+shell command such as `sh -c 'printf hello | wc -c'`. Commands run only
+on activation. Missing apps keep their assignments.
+
+**Disable shortcuts** suppresses a built-in action's recognized defaults.
+**Restore defaults** clears its override. **Reset profile** also clears
+added actions and replacement approvals. To return to the original native
+bindings while keeping your assignments, turn off management and save.
+The shared file is `$XDG_CONFIG_HOME/holonight/shortcuts.toml` (normally
+`~/.config/holonight/shortcuts.toml`). If another editor changes it,
+review the conflict before keeping or discarding your draft. A failed
+application attempts conditional rollback. If rollback is refused, review
+the latest file before retrying. Start a new managed session when Settings
+reports that a restart is needed. See [session limits](docs/sdd/desktop-limitations.md#keyboard-shortcuts--m13).
+
 ## Navigation style
 
 Choose **Settings → Keyboard → Navigation style** to use Standard (the default) or

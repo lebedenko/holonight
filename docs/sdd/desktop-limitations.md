@@ -17,6 +17,71 @@ System Services exposes the capability to Settings and Shell. During M13,
 check how each backend handles conflicts with layout switching shortcuts.
 Do not assume that editing shortcuts also grants control of the keymap.
 
+## Keyboard shortcuts · M13
+
+[Shortcut acceptance](keyboard-shortcuts.md) covers isolated and physical
+sessions. Desktop and stock labwc lack a mapped directional focus action.
+Hyprland lacks minimize and show desktop. Sway also lacks maximize and
+window cycling in this catalog. Unavailable assignments remain saved.
+
+System Services can inspect registered Hyprland bindings and simple native
+declarations. The managed Hyprland wrapper checks bindings registered while
+loading Lua, including imported modules. Later registrations by timers,
+plugins or runtime commands can still conflict. Sway includes, modes and
+device-specific rules can prevent complete detection. Review the native file when Settings warns
+about incomplete inspection. Only recognized defaults can be suppressed by
+action ID. Position matching falls back to key symbols for unmapped keys.
+On Desktop the compositor intercepted Super+Shift+2, Super+Left and mute.
+Manual entry worked. The tested stock labwc session did not advertise
+shortcut inhibition. Super+R, Super+Shift+2, Super+Left, Super+F9 and
+Super+XF86AudioMute were intercepted during recording. Manual entry worked
+for all five combinations. Global shortcuts resumed immediately after
+recording ended.
+
+In the tested Sway session, Super+Space switches
+focus mode and no layout toggle is configured. Physical J and K shortcuts
+worked under US and UA. Sway reported US again after a shortcut save
+under UA. Check the active layout after saving and reselect it with
+Sway IPC if needed. Session switching and live reload passed across all
+four sessions. The tester completed three lock/unlock cycles per session
+without reporting exposed content or queued actions.
+
+Settings shows changed shortcut fields by action. Resolution still covers
+the entire profile because assignments and replacement approvals can span
+actions. Keeping the draft can overwrite unrelated external edits on the
+next save. Review all groups before choosing.
+
+Desktop failed PA-15. Live dispatch p95 reached 117.54 ms and 117.89 ms
+against a target below 100 ms. Investigate the dispatch path independently
+of Qt integration. Shell CPU was 3.50% of one core managed, 1.79% unmanaged
+and 3.67% after restoration. Both increases exceeded 0.5 percentage points
+with the same Settings window. Attribution remains unresolved. Repeat the
+comparison after relevant changes. Settings startup, filtering, recording,
+memory and background activity passed. See the [PA-15 results](keyboard-shortcuts.md#performance-evidence)
+before extrapolating to other sessions.
+
+## Fractional decoration rendering · M13a
+
+Desktop title sharpness can vary with window position. Uneven borders,
+pixelated corners and seams need controlled reproduction. Compare the
+holonight-wm decoration buffers with composited output at adjacent positions
+and across scales to locate the cause. M9 display configuration remains
+complete. No workaround has been verified.
+
+## Screenshot capture · M13b
+
+- **Cursor visibility.** Inclusion and exclusion need verification per mode
+  and session. Compare direct capture with Screenshot and portal output
+  using hardware and software cursors before assigning responsibility to
+  holonight-wm, wlroots integration or a provider.
+- **Decorated windows.** Desktop’s isolated scene captures window content.
+  Client-side decorations embedded in that content cannot be separated.
+  Evaluate optional compositor decorations in holonight-wm while retaining
+  unobscured content-only capture. Defer shadows to Phase IV.
+
+Check both capabilities independently on Desktop, Hyprland, Sway and stock
+labwc. Record confirmed gaps per capture path as testing proceeds.
+
 ## Application global shortcuts · M23
 
 Stock labwc and Desktop use [managed labwc portal routing](../../holonight-shell/data/xdg/xdg-desktop-portal/labwc-portals.conf),

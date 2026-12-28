@@ -17,12 +17,12 @@ GRUB = 'holonight-grub'
 ASSET_ONLY_SUBMODULES = ('holonight-wallpapers', GRUB)
 
 CATALOG = {
-    'holonight-config': Component(packages=('tomlplusplus',)),
-    'holonight-system-services': Component(packages=('libpulse', 'udisks2', 'systemd')),
+    'holonight-config': Component(packages=('tomlplusplus', 'libxkbcommon')),
+    'holonight-system-services': Component(packages=('libxkbcommon', 'libpulse', 'udisks2', 'systemd')),
     'holonight-qt': Component(('holonight-config', 'holonight-system-services'),
                              ('BUILD_DEMO=OFF', 'BUILD_CONTROLS_GALLERY=OFF', 'BUILD_QT5_PROBES=OFF'),
                              ('layer-shell-qt', 'kconfig'), ('libraries',)),
-    'holonight-appearance-adapters': Component(('holonight-qt', 'holonight-config'), ('BUILD_GTK_PROBES=OFF',),
+    'holonight-appearance-adapters': Component(('holonight-qt', 'holonight-config', 'holonight-system-services'), ('BUILD_GTK_PROBES=OFF',),
                                               ('json-glib',)),
     'holonight-wallpapers': Component(),
     GRUB: Component(),
@@ -33,7 +33,7 @@ CATALOG = {
     'holonight-search': Component(packages=('sqlite',)),
     'holonight-file-browser': Component(('holonight-search', 'holonight-system-services', 'holonight-images',
                                         'holonight-thumbnails'), packages=('qmarkdown', 'md4c')),
-    'holonight-shell': Component(('holonight-qt', 'holonight-system-services'), packages=('libsecret', 'polkit', 'polkit-qt6', 'uwsm', 'tomlplusplus'), hooks=('services',)),
+    'holonight-shell': Component(('holonight-qt', 'holonight-system-services', 'holonight-config'), packages=('libsecret', 'polkit', 'polkit-qt6', 'uwsm', 'tomlplusplus'), hooks=('services',)),
     WM: Component(('holonight-shell',), packages=('labwc', 'wlroots0.20', 'meson', 'libcap',
                                                    'libsfdo', 'xorg-xwayland')),
     'holonightd': Component(packages=('sqlite', 'ripgrep'), hooks=('services',)),

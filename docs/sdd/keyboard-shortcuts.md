@@ -1,0 +1,161 @@
+# M13 keyboard shortcuts
+
+One profile travels between managed HoloNight Desktop, Hyprland, Sway and
+stock labwc sessions. A missing or disabled profile preserves native behavior.
+Only an explicit Settings save activates management. See the
+[user guide](../../README.md#desktop-shortcuts) and
+[limitations](desktop-limitations.md#keyboard-shortcuts--m13).
+
+## Contracts and dependency order
+
+1. [Config](../../holonight-config/docs/sdd/keyboard-shortcuts.md) owns
+   version 1 of `$XDG_CONFIG_HOME/holonight/shortcuts.toml`. Each action
+   overrides all its alternatives together. Empty means disabled. Removing
+   the override restores defaults. Approvals belong to combinations across
+   sessions. Command arguments remain data throughout editing and validation.
+2. [System Services](../../holonight-system-services/docs/sdd/keyboard-shortcuts.md)
+   maps IDs to native actions, inspects bindings and generates projections.
+   A conflict without approval leaves the native binding active. Layout
+   switching takes precedence even with approval. Shell consumes the installed
+   `renderPersonalHyprland` API at login and save. The private Lua wrapper
+   resolves candidates against live handles on each configuration load.
+   Verify the installed consumer and nested Hyprland activation together.
+3. [Appearance Adapters](../../holonight-appearance-adapters/docs/sdd/keyboard-shortcuts.md)
+   composes the private labwc XML on every render. [Shell](../../holonight-shell/docs/sdd/keyboard-shortcuts.md)
+   selects native entrypoints, includes private fragments, owns dispatch
+   and delegates reload. No service or extra daemon is needed.
+4. [Settings](../../holonight-settings/docs/sdd/keyboard-shortcuts.md)
+   owns recording, names, grouping and explicit conflict decisions. It
+   stages a validated profile before invoking the helper. Conditional
+   rollback protects newer edits. Unmanaged sessions save for later.
+
+Install Config and System Services first, then the adapters and Shell,
+then Settings. The umbrella source installer builds each consumer against
+installed packages and owns the staged payloads. No changes to the window
+manager or the layout document are required.
+
+## Action IDs
+
+| Group | Identifiers |
+| --- | --- |
+| Shell | `shell.launcher`, `shell.clipboard`, `shell.workspace-overview`, `shell.window-overview`, `shell.sidebar` |
+| Applications | `app.files`, `app.settings`, `app.<uuid>` resolved by desktop entry ID |
+| Windows | `window.close`, `window.minimize`, `window.maximize`, `window.fullscreen`, `window.next`, `window.previous`, `window.focus.<direction>`, `window.show-desktop` |
+| Workspaces | `workspace.previous`, `workspace.next`, `workspace.activate.<1–10>`, `workspace.move-window.<1–10>` |
+| Commands | `custom.<uuid>` resolved to an executable and argument vector |
+
+## Local acceptance
+
+The table distinguishes capabilities from physical verification. Full means
+the listed isolated scenario passed. Partial means narrower coverage or
+limited backend capability. Physical results are recorded separately below.
+
+| Acceptance area | Desktop | Hyprland | Sway | Stock labwc |
+| --- | --- | --- | --- | --- |
+| Action availability | Partial | Partial | Partial | Partial |
+| Recording | Partial | Partial | Partial | Partial |
+| Two active alternatives | Full | Full | Full | Full |
+| Native conflict detection | Partial | Partial | Partial | Partial |
+| Application launch | Full | Partial | Partial | Full |
+| Command dispatch | Full | Full | Full | Full |
+| Live reload | Partial | Full | Full | Partial |
+| Physical position matching | Partial | Partial | Partial | Partial |
+| Persistence and reset | Partial | Partial | Partial | Partial |
+| Personal source preservation | Full | Full | Full | Full |
+| Failure recovery | Partial | Partial | Partial | Partial |
+
+Run the Config suite, Compositor tests and installed consumer, adapter CLI
+tests, Shell session and shortcut tests and Settings shortcut and controls
+checks. Repeat the optional compositor runs described in the component
+designs. The labwc variants used virtual keys and a service stub to signal
+real private compositors. Sway and nested Hyprland used virtual keys and a
+simulated session finalizer. They also shared a saved profile across a
+session change. Recording tests use Qt key events. The application picker
+and helper tests cover discovery, resolution, missing apps and argv.
+
+### Physical acceptance
+
+M13 remains open. The [Phase II roadmap](desktop-functionality.md) tracks
+three independent requirements.
+
+| Area | Status | Remaining work |
+| --- | --- | --- |
+| Functional · PA-01 through PA-14 | Passed on all four sessions on 2026-12-28. | M13a can start. |
+| Visual · M13c | Awaiting mockups | Review the redesigned page and dialogs in both schemes at fractional scales and repeat affected functional cases. |
+| Performance · PA-15 | Desktop failed. Other sessions pending. | Investigate dispatch independently of Qt, retest Shell CPU after relevant changes and meet existing targets across sessions. |
+
+#### Functional evidence
+
+Reuse PA-01 and PA-11 across sessions. On Hyprland, physical retests
+confirmed native precedence after the duplicate dispatch fix, replacement
+cancellation and approval, and one registration per tested combination.
+Physical recording, US/UA position matching, window and workspace actions,
+native restoration after disablement and three lock cycles passed. In a
+disposable runtime the installed helper restored the original Lua after a
+simulated reload failure and accepted the retry. Shared editor and command
+argument checks reuse Desktop evidence. Check ownership after every save.
+Keep live changes and physical input under tester control. Use disposable
+environments for malformed profiles and induced failures.
+
+On 2026-12-28 Sway passed physical recording, Shell, window, workspace,
+application and command dispatch, conflict handling, native resize mode,
+US/UA position matching, disablement, reactivation, launcher defaults
+and three lock/unlock cycles. The tester reported no queued actions.
+After restoration all 21 files matched the login baseline and the tester
+confirmed native and managed dispatch with Super+F3 inactive.
+
+Sway PA-12 passed with real Sway validation and simulated
+reload responses. The installed helper restored the previous fragment
+byte for byte and accepted the retry. In a separate disposable configuration,
+the helper warned about incomplete inspection and left a device-specific
+binding intact despite replacement approval. Sway validated the resulting
+configuration with the same key assigned in default and resize modes.
+Physical mode and device-specific dispatch were outside this check.
+
+On 2026-12-28 stock labwc passed recording with manual fallback, Shell,
+window and workspace actions, application and command dispatch, conflict
+handling and US/UA position matching. Disabling management restored all
+19 personal bindings in order. Reactivation restored the saved profile
+and generated XML. The tester reported no exposed content or queued
+actions across three lock/unlock cycles. Shortcuts and typing resumed
+immediately. All 20 login checksums matched after the final unlock.
+
+Stock labwc PA-12 passed on 2026-12-28 with the installed helper and
+adapter in a private headless session. A service stub rejected a reload
+during disablement. The adapter restored the previous XML byte for byte.
+The test harness restored the profile and verified managed dispatch.
+Retrying the same change restored personal dispatch without modifying
+the personal XML.
+
+The unmanaged baseline, Settings and Shell restarts, compositor reload and
+appearance changes passed on all four sessions. The profile retained the
+Hyprland replacement approval, Sway command edit and stock labwc alternative
+removal on return to Desktop. All 17 personal files matched their baselines.
+
+On Desktop, recording, manual fallback, action dispatch, layout switching,
+conflict handling, reset, disablement and three lock/unlock cycles passed.
+Ctrl+Shift+2, Ctrl+Left and Ctrl+Mute reached the recorder. Global shortcuts
+resumed immediately after each tested recorder exit.
+
+Desktop PA-12 passed. Failure recovery and retry used disposable profiles,
+a simulated reload failure and a headless Desktop compositor. The isolated
+Settings retest on 2026-12-27 confirmed that competing names and removed
+alternatives are distinguishable. Both resolution choices, cancellation,
+command concealment, live updates, keyboard scrolling and scheme changes
+passed with the default and Fusion styles. The live profile and runtime
+configuration retained their baseline checksums.
+
+#### Performance evidence
+
+Desktop PA-15 failed on 2026-12-27. With live user service activation,
+dispatch of `/usr/bin/true` took 117.54 ms at p95 and 117.89 ms on repeat
+(30 timed launches each, target below 100 ms). Wayland startup passed
+at 222.39 ms managed versus 229.13 ms unmanaged median over 15 launches
+each. Filter p95 stayed below 8 ms in both styles. The tester reported
+immediate recording feedback.
+
+Ten-minute observations showed stable memory and similar Settings CPU.
+Shell used 3.50% of one core managed, 1.79% unmanaged and 3.67% after
+restoration. Attribution remains open. A separate 60-second trace found
+no periodic shortcut file access or helper launches in settled Settings.
+PA-15 remains pending on Hyprland, Sway and stock labwc.
