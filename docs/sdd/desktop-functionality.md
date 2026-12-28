@@ -41,7 +41,7 @@ support differs within a feature.
 | --- | --- | --- |
 | [M13 Keyboard shortcuts](keyboard-shortcuts.md) | Shared profile, conflict checks and managed reload implemented. Isolated activation verified on all four backends. | Functional acceptance passed. Visual and performance checks remain open. |
 | M13a Fractional scaling | [Desktop decoration rendering](../../holonight-wm/docs/fractional-decorations.md) | Implemented · physical mixed DPI pending |
-| M13b Screenshot capture | Cursor control and optional window decorations | Ready to start |
+| [M13b Screenshot capture](screenshot-capture.md) | Cursor control, optional server frames and Desktop Active Window | Implemented · native and physical mixed DPI pending |
 | M13c Settings redesign | Shortcuts page and dialogs | When mockups arrive |
 | M13d Qt integration and performance | Reassess applications after shared Qt improvements | When provider changes are available |
 
@@ -71,19 +71,10 @@ M13b can proceed independently. M9 display configuration remains complete.
 
 #### M13b — Screenshot capture improvements
 
-Assess each capability separately in all four sessions. Record unavailable
-operations in the [limitations register](desktop-limitations.md).
-
-- **Cursor capture.** Compare hardware and software cursors in Screen, Region,
-  Window and Active Window captures through direct compositor capture,
-  Screenshot and the portal. Require zero cursor pixels when excluded and
-  one correctly positioned cursor when included. Trace failures to
-  holonight-wm, wlroots integration or the capture provider.
-- **Window decorations.** Evaluate adding compositor decorations on request
-  to Desktop’s dedicated window capture scene. Keep content-only capture
-  and isolate the target even when other windows obscure it. Distinguish
-  client decorations embedded in the surface. Consider protocol extensions
-  only if existing interfaces fall short. Revisit shadows in Phase IV.
+[Implementation and isolated results](screenshot-capture.md) cover the four
+sessions and the staged portal consumer. Desktop now supports isolated
+window frames and delayed focus lookup. See [remaining limitations](desktop-limitations.md)
+for third-party cursor behavior and outstanding native tests.
 
 #### M13c — Settings visual redesign
 
