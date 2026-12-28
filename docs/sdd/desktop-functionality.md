@@ -41,7 +41,7 @@ support differs within a feature.
 | --- | --- | --- |
 | [M13 Keyboard shortcuts](keyboard-shortcuts.md) | Shared profile, conflict checks and managed reload implemented. Isolated activation verified on all four backends. | Functional acceptance passed. Visual and performance checks remain open. |
 | M13a Fractional scaling | [Desktop decoration rendering](../../holonight-wm/docs/fractional-decorations.md) | Implemented · physical mixed DPI pending |
-| [M13b Screenshot capture](screenshot-capture.md) | Cursor control, optional server frames and Desktop Active Window | Implemented · native and physical mixed DPI pending |
+| [M13b Screenshot capture](screenshot-capture.md) | Cursor control, optional server frames and Desktop Active Window | Complete · 2026-12-28 |
 | M13c Settings redesign | Shortcuts page and dialogs | When mockups arrive |
 | M13d Qt integration and performance | Reassess applications after shared Qt improvements | When provider changes are available |
 
@@ -67,14 +67,14 @@ the five-scale laptop-panel checks, focus and theme changes, decoration
 interactions and continuous movement and resizing. The original display
 configuration was restored. Nested mixed-scale transitions passed. M13a
 remains open for [physical mixed-DPI acceptance](desktop-limitations.md#fractional-decoration-rendering--m13a).
-M13b can proceed independently. M9 display configuration remains complete.
+M9 display configuration remains complete.
 
 #### M13b — Screenshot capture improvements
 
-[Implementation and isolated results](screenshot-capture.md) cover the four
-sessions and the staged portal consumer. Desktop now supports isolated
-window frames and delayed focus lookup. See [remaining limitations](desktop-limitations.md)
-for third-party cursor behavior and outstanding native tests.
+M13b closed on 2026-12-28 after manual acceptance of the captured window
+border fix. The [capture report](screenshot-capture.md) covers all four
+sessions and the staged portal consumer. [Known limitations](desktop-limitations.md#screenshot-capture--m13b)
+track third-party cursor behavior and follow-up native checks.
 
 #### M13c — Settings visual redesign
 

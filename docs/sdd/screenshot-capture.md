@@ -1,5 +1,9 @@
 # M13b · Screenshot capture
 
+**Complete · 2026-12-28.** The user manually verified the decorated
+window border fix and reported no further issues. The [native follow-up](#native-follow-up)
+tracks additional coverage separately from milestone acceptance.
+
 Build the [Desktop provider](../../holonight-wm/docs/window-capture.md)
 and [Screenshot consumer](../../holonight-screenshot/docs/capture.md)
 independently. Compare vendored protocol XML, then stage Screenshot and
@@ -95,7 +99,7 @@ the installed HoloNight theme at 125% had opaque `#5EA2FF` on both sides
 from row 8 through row 1113 on both renderers. Inspection at 12× showed
 antialiased arcs, transparent exterior pixels and no seam at row 35.
 
-## Cost and remaining acceptance
+## Capture cost
 
 Nine 1280 × 720 Screen-to-PNG launches on the same headless Pixman setup,
 median GNU time wall / user / system seconds and maximum RSS in KiB per
@@ -111,7 +115,9 @@ into the frozen frame and attaching mapping after validation removed a
 redundant raster copy. Compositor RSS stayed at 78004 KiB after 1, 10,
 30 and 60 successive decorated cursor captures in a separate run.
 
-Native acceptance remains open. Start on the laptop panel with Desktop,
+## Native follow-up
+
+Start on the laptop panel with Desktop,
 then Hyprland, Sway and stock labwc. Compare hardware and forced software
 cursors, both portal Desktop and Area permission and cancellation flows,
 export and PickColor manually. Repeat across physical mixed-DPI monitors

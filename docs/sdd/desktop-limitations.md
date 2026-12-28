@@ -89,8 +89,9 @@ snapshot providers from standard capture sources.
 - Only Desktop offers optional server frames. Embedded client decorations
   remain in both modes. Server shadows remain deferred to Phase IV.
 
-Native panel, hardware cursors, manual portal interactions and physical
-mixed-DPI transitions remain pending.
+M13b closed after manual acceptance of the border fix. Broader native
+panel checks, hardware cursor behavior, manual portal interactions and
+physical mixed-DPI transitions remain [follow-up work](screenshot-capture.md#native-follow-up).
 
 ## Application global shortcuts · M23
 
