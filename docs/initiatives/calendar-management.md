@@ -1,0 +1,16 @@
+# Calendar management
+
+1. [Shell sidebar and synchronization](../../holonight-shell/docs/sdd/calendar-management.md)
+   keep the month grid independent of source availability. Calendar1 exposes
+   status and retry on the existing Shell session service.
+2. Install [Config](../../holonight-config/docs/sdd/named-tables.md) first,
+   then Shell or its standalone configuration build. That build supplies both
+   the schema and the optional calendar client package.
+3. Build [Settings](../../holonight-settings/docs/sdd/calendar-management.md)
+   against those installed packages. Account edits and week start share the
+   Shell TOML save. No Shell process is required to edit accounts.
+
+Run the Config document and installed consumer checks, Shell calendar, HTTP,
+sidebar and package tests, and Settings document, calendar startup and package
+tests. Check both built-in themes offscreen and run QML lint and registration.
+Use private session buses and disposable configuration for acceptance.
