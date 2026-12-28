@@ -62,11 +62,15 @@ before extrapolating to other sessions.
 
 ## Fractional decoration rendering · M13a
 
-Desktop title sharpness can vary with window position. Uneven borders,
-pixelated corners and seams need controlled reproduction. Compare the
-holonight-wm decoration buffers with composited output at adjacent positions
-and across scales to locate the cause. M9 display configuration remains
-complete. No workaround has been verified.
+The [Desktop implementation](../../holonight-wm/docs/fractional-decorations.md)
+stabilized title, button and icon sharpness and matched corner joins to
+straight borders in nested and native panel tests. All four sides now use one physical
+stroke width per scale. On mixed-scale outputs a shared decoration can
+still be filtered on the lower-scale display, and each straight edge snaps
+to its primary output. Physical acceptance requires a second monitor.
+Verify straddling and repeated crossings in both directions at 100 ↔ 125,
+125 ↔ 150 and 150 ↔ 200% before closing M13a.
+Hyprland, Sway and stock labwc retain their own rendering. M9 remains complete.
 
 ## Screenshot capture · M13b
 
