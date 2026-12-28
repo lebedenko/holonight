@@ -73,6 +73,28 @@ Stock labwc and Sway exports matched direct grim's clean reference after
 the picker runs. That comparison does not guarantee future exclusion on
 those sessions. No live portal routing or consent settings changed.
 
+## Decorated window border correction · 2026-12-28
+
+The reported PNG had opaque `#4576BA` sides at rows 8–34 and `#5EA2FF`
+below. The new test failed on the original compositor at 125% on Pixman.
+Pixel (0, 8) was RGBA (93, 158, 248, 113), compared with (94, 162, 255,
+255) on the content edge. Output-dependent sampling affected alpha too.
+
+Isolated captures now render the two theme corners at logical resolution
+and compute border sampling in capture coordinates. The live scene keeps
+its output alignment. Concurrent tests also exposed a teardown crash on
+both renderers. Finalizing a released source now waits for wlroots to
+detach the last session from its destroy signal. Both renderers passed
+20 rounds of six concurrent captures each with isolated process groups.
+
+The three Meson tests passed. Pixman and GLES2 covered Dark and Light at
+100%, 125%, 150%, 175% and 200%, with two active positions and a covered
+inactive target. The straight edges stayed one pixel wide and the arcs
+matched the 100% RGBA references. A separate 903 × 1114 GTK capture with
+the installed HoloNight theme at 125% had opaque `#5EA2FF` on both sides
+from row 8 through row 1113 on both renderers. Inspection at 12× showed
+antialiased arcs, transparent exterior pixels and no seam at row 35.
+
 ## Cost and remaining acceptance
 
 Nine 1280 × 720 Screen-to-PNG launches on the same headless Pixman setup,
