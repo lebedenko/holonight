@@ -10,6 +10,10 @@
    against those installed packages. Account edits and week start share the
    Shell TOML save. No Shell process is required to edit accounts.
 
+Install Shell's schema and calendar client together before rebuilding Settings.
+New ICS entries use hostname and url_keyring_key. Test legacy removal and
+replacement with a fake keyring before using live accounts.
+
 Run the Config document and installed consumer checks, Shell calendar, HTTP,
 sidebar and package tests, and Settings document, calendar startup and package
 tests. Check both built-in themes offscreen and run QML lint and registration.
