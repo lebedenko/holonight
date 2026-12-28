@@ -279,6 +279,17 @@ and Sway keep their selected native files. Approving a replacement applies
 to that combination across managed sessions. A newly detected conflict
 can leave an assignment inactive. Layout switching stays protected.
 
+**Applications → Open Terminal** uses **Super+Enter** on managed Desktop,
+labwc and bundled Hyprland. Choose a terminal in **Default Apps** and the
+next press uses it. If the selected app is unavailable, HoloNight tries
+the executable named by `$TERMINAL`, then `lab-sensible-terminal`.
+Sway has no default key for this action.
+
+With personal Hyprland Lua, add `{ description = "HoloNight default: app.terminal" }`
+as the third argument of the ordinary `hl.bind` for `SUPER + Return` to opt
+that binding into management. Other personal shortcuts still require approval
+to replace. Turning management off restores the original command.
+
 Use **Add application** for an installed desktop entry or **Add command**
 for a program with quoted arguments. For a pipeline enter an explicit
 shell command such as `sh -c 'printf hello | wc -c'`. Commands run only

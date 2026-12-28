@@ -39,10 +39,15 @@ manager or the layout document are required.
 | Group | Identifiers |
 | --- | --- |
 | Shell | `shell.launcher`, `shell.clipboard`, `shell.workspace-overview`, `shell.window-overview`, `shell.sidebar` |
-| Applications | `app.files`, `app.settings`, `app.<uuid>` resolved by desktop entry ID |
+| Applications | `app.files`, `app.settings`, `app.terminal` (current terminal), `app.<uuid>` resolved by desktop entry ID |
 | Windows | `window.close`, `window.minimize`, `window.maximize`, `window.fullscreen`, `window.next`, `window.previous`, `window.focus.<direction>`, `window.show-desktop` |
 | Workspaces | `workspace.previous`, `workspace.next`, `workspace.activate.<1–10>`, `workspace.move-window.<1–10>` |
 | Commands | `custom.<uuid>` resolved to an executable and argument vector |
+
+`app.terminal` invokes `holonight-shortcut terminal` without a profile lookup.
+Verify Super+Return twice, change the terminal association in a disposable
+configuration, then repeat without reloading. Check native restoration with
+management off and leave the Sway baseline unchanged.
 
 ## Local acceptance
 
