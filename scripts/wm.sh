@@ -27,6 +27,9 @@ case ${1:-build} in
     grep -q 'name="holonight_output_layout_v1" version="4"' "$source_dir/protocols/holonight-output-layout-v1.xml"
     protocol=protocols/holonight-workspace-membership-v1.xml
     cmp "$source_dir/$protocol" "$root/holonight-system-services/$protocol"
+    for capture in holonight-window-capture-v1 holonight-workspace-membership-v1 wlr-foreign-toplevel-management-unstable-v1; do
+      cmp "$source_dir/protocols/$capture.xml" "$root/holonight-screenshot/protocols/$capture.xml"
+    done
     grep -q 'name="holonight_workspace_observation_v1" version="5"' "$source_dir/$protocol"
     grep -q 'name="holonight_workspace_layout_v1" version="5"' "$source_dir/$protocol"
     cd "$root/holonight-shell"

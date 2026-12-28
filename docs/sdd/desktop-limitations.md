@@ -62,25 +62,36 @@ before extrapolating to other sessions.
 
 ## Fractional decoration rendering · M13a
 
-Desktop title sharpness can vary with window position. Uneven borders,
-pixelated corners and seams need controlled reproduction. Compare the
-holonight-wm decoration buffers with composited output at adjacent positions
-and across scales to locate the cause. M9 display configuration remains
-complete. No workaround has been verified.
+The [Desktop implementation](../../holonight-wm/docs/fractional-decorations.md)
+stabilized title, button and icon sharpness and matched corner joins to
+straight borders in nested and native panel tests. All four sides now use one physical
+stroke width per scale. On mixed-scale outputs a shared decoration can
+still be filtered on the lower-scale display, and each straight edge snaps
+to its primary output. Physical acceptance requires a second monitor.
+Verify straddling and repeated crossings in both directions at 100 ↔ 125,
+125 ↔ 150 and 150 ↔ 200% before closing M13a.
+Hyprland, Sway and stock labwc retain their own rendering. M9 remains complete.
 
 ## Screenshot capture · M13b
 
-- **Cursor visibility.** Inclusion and exclusion need verification per mode
-  and session. Compare direct capture with Screenshot and portal output
-  using hardware and software cursors before assigning responsibility to
-  holonight-wm, wlroots integration or a provider.
-- **Decorated windows.** Desktop’s isolated scene captures window content.
-  Client-side decorations embedded in that content cannot be separated.
-  Evaluate optional compositor decorations in holonight-wm while retaining
-  unobscured content-only capture. Defer shadows to Phase IV.
+[M13b isolated results](screenshot-capture.md) distinguish the Desktop
+snapshot providers from standard capture sources.
 
-Check both capabilities independently on Desktop, Hyprland, Sway and stock
-labwc. Record confirmed gaps per capture path as testing proceeds.
+- Hyprland 0.57.2 with software cursors included the pointer in both
+  output policies. Window and Active Window honored both policies on
+  stable targets. An immediate picker capture during tiling was rejected.
+- Sway 1.12 and stock labwc 0.20.3 could retain the software pointer after
+  inclusion. Window capture omitted it even when requested. This also
+  affected Sway Active Window. Stock labwc has no verified focus mapping.
+- Direct grim still uses the standard wlroots sources on Desktop and can
+  reproduce these issues. Screenshot and the staged Desktop portal use
+  the independent snapshot path. Output postprocessing needs native review.
+- Only Desktop offers optional server frames. Embedded client decorations
+  remain in both modes. Server shadows remain deferred to Phase IV.
+
+M13b closed after manual acceptance of the border fix. Broader native
+panel checks, hardware cursor behavior, manual portal interactions and
+physical mixed-DPI transitions remain [follow-up work](screenshot-capture.md#native-follow-up).
 
 ## Application global shortcuts · M23
 

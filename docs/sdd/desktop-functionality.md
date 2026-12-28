@@ -40,8 +40,8 @@ support differs within a feature.
 | Milestone | Scope | Schedule |
 | --- | --- | --- |
 | [M13 Keyboard shortcuts](keyboard-shortcuts.md) | Shared profile, conflict checks and managed reload implemented. Isolated activation verified on all four backends. | Functional acceptance passed. Visual and performance checks remain open. |
-| M13a Fractional scaling | Desktop decoration rendering | Ready to start |
-| M13b Screenshot capture | Cursor control and optional window decorations | After M13a |
+| M13a Fractional scaling | [Desktop decoration rendering](../../holonight-wm/docs/fractional-decorations.md) | Implemented · physical mixed DPI pending |
+| [M13b Screenshot capture](screenshot-capture.md) | Cursor control, optional server frames and Desktop Active Window | Complete · 2026-12-28 |
 | M13c Settings redesign | Shortcuts page and dialogs | When mockups arrive |
 | M13d Qt integration and performance | Reassess applications after shared Qt improvements | When provider changes are available |
 
@@ -51,7 +51,7 @@ Track the three acceptance decisions in the
 [shortcut results](keyboard-shortcuts.md#physical-acceptance).
 
 - **Functional** passed on 2026-12-28. Desktop, Hyprland, Sway and stock labwc
-  passed applicable PA-01 through PA-14 with [documented limitations](desktop-limitations.md#keyboard-shortcuts--m13). M13a can start.
+  passed applicable PA-01 through PA-14 with [documented limitations](desktop-limitations.md#keyboard-shortcuts--m13).
 - **Visual** requires M13c review and affected functional retests.
 - **Performance** requires PA-15 to pass after relevant fixes and integration.
   Investigate dispatch independently of Qt and retest Shell CPU after changes.
@@ -61,34 +61,20 @@ proceed independently as their dependencies become available.
 
 #### M13a — Fractional scaling and decoration rendering
 
-M9 remains complete for display configuration. In HoloNight Desktop,
-reproduce changes in title sharpness with position, uneven borders,
-pixelated corners and seams. Inspect font rasterization, texture filtering,
-scene geometry, coordinate rounding and decoration buffer generation.
-Compare scale-aware rendering and physical pixel alignment for titles,
-buttons, icons, borders, rounded corners and adjacent compositor elements.
-Measure rendering cost and memory overhead before choosing a solution.
-
-At 100%, 125%, 150%, 175% and 200%, move windows in consecutive
-one-logical-pixel steps along each axis. Vary dimensions, activation and
-maximization and cross between monitors with different scales. Preserve
-window geometry, resizing, theme contracts and input hit testing.
+The [WM design and compatibility matrix](../../holonight-wm/docs/fractional-decorations.md)
+record nested and native acceptance on 2026-12-28. HoloNight Desktop passed
+the five-scale laptop-panel checks, focus and theme changes, decoration
+interactions and continuous movement and resizing. The original display
+configuration was restored. Nested mixed-scale transitions passed. M13a
+remains open for [physical mixed-DPI acceptance](desktop-limitations.md#fractional-decoration-rendering--m13a).
+M9 display configuration remains complete.
 
 #### M13b — Screenshot capture improvements
 
-Assess each capability separately in all four sessions. Record unavailable
-operations in the [limitations register](desktop-limitations.md).
-
-- **Cursor capture.** Compare hardware and software cursors in Screen, Region,
-  Window and Active Window captures through direct compositor capture,
-  Screenshot and the portal. Require zero cursor pixels when excluded and
-  one correctly positioned cursor when included. Trace failures to
-  holonight-wm, wlroots integration or the capture provider.
-- **Window decorations.** Evaluate adding compositor decorations on request
-  to Desktop’s dedicated window capture scene. Keep content-only capture
-  and isolate the target even when other windows obscure it. Distinguish
-  client decorations embedded in the surface. Consider protocol extensions
-  only if existing interfaces fall short. Revisit shadows in Phase IV.
+M13b closed on 2026-12-28 after manual acceptance of the captured window
+border fix. The [capture report](screenshot-capture.md) covers all four
+sessions and the staged portal consumer. [Known limitations](desktop-limitations.md#screenshot-capture--m13b)
+track third-party cursor behavior and follow-up native checks.
 
 #### M13c — Settings visual redesign
 
