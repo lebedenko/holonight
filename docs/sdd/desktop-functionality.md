@@ -42,7 +42,7 @@ support differs within a feature.
 | [M13 Keyboard shortcuts](keyboard-shortcuts.md) | Shared profile, conflict checks and managed reload implemented. Isolated activation verified on all four backends. | Functional acceptance passed. Visual and performance checks remain open. |
 | M13a Fractional scaling | [Desktop decoration rendering](../../holonight-wm/docs/fractional-decorations.md) | Implemented · physical mixed DPI pending |
 | [M13b Screenshot capture](screenshot-capture.md) | Cursor control, optional server frames and Desktop Active Window | Complete · 2026-12-28 |
-| M13c Settings redesign | Shortcuts page and dialogs | When mockups arrive |
+| M13c Settings redesign | Shortcuts page and dialogs | Local UI acceptance passed · physical retest pending |
 | M13d Qt integration and performance | Reassess applications after shared Qt improvements | When provider changes are available |
 
 #### M13 acceptance and sequencing
@@ -52,7 +52,8 @@ Track the three acceptance decisions in the
 
 - **Functional** passed on 2026-12-28. Desktop, Hyprland, Sway and stock labwc
   passed applicable PA-01 through PA-14 with [documented limitations](desktop-limitations.md#keyboard-shortcuts--m13).
-- **Visual** requires M13c review and affected functional retests.
+- **Visual** passed local M13c review and Settings workflow retests. Physical
+  recording and dispatch retests remain under tester control.
 - **Performance** requires PA-15 to pass after relevant fixes and integration.
   Investigate dispatch independently of Qt and retest Shell CPU after changes.
 
@@ -78,11 +79,13 @@ track third-party cursor behavior and follow-up native checks.
 
 #### M13c — Settings visual redesign
 
-Use the mockups for the Shortcuts page, assignment and recording dialogs,
-conflict resolution, application selection and custom commands. Identify
-reusable holonight-qt controls. Preserve behavior, keyboard accessibility,
-theme integration and existing coverage. Review both schemes at fractional
-scales and repeat affected functional cases.
+[Settings](../../holonight-settings/docs/sdd/keyboard-shortcuts.md) owns the
+two-column window, grouped shortcuts, editor, recorder and whole-profile
+comparison. The page uses the installed Qt controls and navigation API.
+Application discovery still uses the Shell helper's name and desktop ID.
+The shortcut schema, approvals and deployment order are unchanged.
+Track [visual and functional acceptance](keyboard-shortcuts.md#physical-acceptance)
+separately from dispatch and Qt performance measurements.
 
 #### M13d — Ecosystem performance
 

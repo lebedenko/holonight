@@ -86,8 +86,26 @@ three independent requirements.
 | Area | Status | Remaining work |
 | --- | --- | --- |
 | Functional · PA-01 through PA-14 | Passed on all four sessions on 2026-12-28. | M13a can start. |
-| Visual · M13c | Awaiting mockups | Review the redesigned page and dialogs in both schemes at fractional scales and repeat affected functional cases. |
+| Visual · M13c | Local Settings review · 2026-12-28 | See [Settings evidence](#m13c-settings-evidence). Physical session checks remain separate. |
 | Performance · PA-15 | Desktop failed. Other sessions pending. | Investigate dispatch independently of Qt, retest Shell CPU after relevant changes and meet existing targets across sessions. |
+
+#### M13c Settings evidence
+
+Reviewed offscreen software renders of the [Settings redesign](../../holonight-settings/docs/sdd/keyboard-shortcuts.md)
+in HoloNight Dark and Light at 100%, 125% and 150%. The review covered
+the 1244 and 924 logical pixel widths, wrapped alternatives, the 480-high
+recorder, live scheme changes and both comparison layouts. At 924 pixels
+long footer results elide with the full message available on hover.
+
+The default and Fusion controls runs passed, along with the Hyprland,
+Sway and unknown-session fixtures. The default session fixture uses labwc.
+The controls fixture uses disposable settings, application discovery and
+private D-Bus sessions. It checks page geometry, read-only search, category
+state across visits, all filters, keyboard navigation, recording, manual
+reassignment, application and command creation, reset and external revision
+handling. It does not exercise physical Wayland inhibition or compositor
+dispatch. The functional evidence below predates the UI redesign. M13d
+performance measurements remain separate.
 
 #### Functional evidence
 
