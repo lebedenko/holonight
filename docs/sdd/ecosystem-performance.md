@@ -663,6 +663,179 @@ matrix, coldB0–4, coldD0–4 and phases JSONL, console logs, manifests,
 the report and an independent audit. The primary matrix SHA-256 is
 `31eda1c7bd0d4fdb0f8204d01f97b0a06b97973e24a985e4ff9e024b22548436`.
 
+### M13g.1 native launch follow-up
+
+Keep the worker experimental and defer M13h. The revised native paths
+met the required launch limit in both batches. Shell path D missed the
+20 ms existing-window acknowledgement limit in the first batch. PA-15
+remains open. All changes to the worker and harness stayed in the
+disposable build tree.
+
+AddressSanitizer reproduced a use-after-free during concurrent Qt D-Bus
+signature resolution in the earlier dynamic worker. The revised worker
+resolves six custom signatures before dispatching concurrent work. This
+addresses concurrent first use, though the original allocator abort
+remains unattributed. Two sanitizer sessions with leak detection disabled
+and two Release stress sessions each matched 240 starts to 240 requests.
+Both managed contract sessions and all 15 regression samples passed.
+
+Desktop lookup stops at the first eligible match. Terminal lookup reads
+current user preferences per request and delegates ambiguous cases to
+xdg-mime. Managed checks covered preference changes, removal and desktop
+precedence. Review found no added resident process, polling or persistent
+cache. Idle behavior was not remeasured.
+
+The table gives helper acknowledgement p95 in milliseconds for batches
+one and two, with 30 samples per batch. B dispatches directly and D uses
+Shell activation. Both use the native worker for new launches.
+
+| Scenario | M13g B | M13g.1 B | M13g D | M13g.1 D |
+| --- | ---: | ---: | ---: | ---: |
+| New window | 81.61 / 107.91 | 59.85 / 56.42 | 66.42 / 77.35 | 58.98 / 53.06 |
+| Interleaved new window | 89.20 / 94.51 | 63.90 / 53.60 | 59.30 / 60.23 | 53.55 / 54.83 |
+| Terminal wrapper | 132.30 / 158.13 | 53.65 / 67.45 | 192.05 / 129.30 | 63.41 / 58.80 |
+| Custom command | 37.79 / 46.56 | 62.04 / 45.06 | — | — |
+
+Only the second custom batch met the preferred 50 ms launch target.
+Terminal wrappers measure argument forwarding and omit interactive
+emulator startup. Five separate cold boots per native path gave descriptive
+p95 values of 40.19 ms for B and 38.13 ms for D.
+
+| Existing window, D | Acknowledgement p95 (ms) | Confirmed focus p95 (ms) |
+| --- | ---: | ---: |
+| Original matrix | 20.18 / 8.41 | 16.87 / 7.27 |
+| Focused repeat | 19.13 / 10.97 | 16.15 / 9.10 |
+
+The first two requests took 30.36 and 20.18 ms, with focus confirmed
+after 27.29 and 16.87 ms. The remaining 28 acknowledgements took at most
+16.99 ms. With 30 samples, nearest-rank p95 selects the second slowest.
+All confirmed focus batches met 50 ms.
+
+A fresh KVM guest ran the same D reuse sequence after A–D warmups,
+omitting the preceding launch and C reuse batches. Only the guest driver
+hash changed. The first two requests again took longest in batch one
+(24.38 and 19.13 ms). Keep the repeat separate and retain all samples.
+The delay was already visible at compositor confirmation. Trace the
+first two transitions from helper entry through Shell dispatch and
+compositor confirmation before attributing a cause. Repeat qualification
+with the original ordering after remediation.
+
+The independent audit checked 154 series and 1,334 responses including
+warmups. Ignored `build/m13g1` holds the raw sessions, `report`,
+`audit.log`, `comparison.md`, `findings.md` and `focus_check.py`.
+The SHA-256 digests for `matrix.jsonl` and `focusRepeat.jsonl` are
+`5114dcc4bef15662c4c285434db7fac7c6092a57904cb3c81ee038df493cb10b` and
+`7a95815e87c56db294e13b4421fa05fc1ace1270f276cdbef307e14e28dac450`.
+
+### M13g.2 existing-window activation
+
+Keep M13h deferred and PA-15 open. All experiments stayed under
+`build/m13g2`. The M13g.1 qualification and its first-batch miss stand.
+
+#### Diagnostic boots
+
+Two KVM boots reversed the order of C and D after the existing A–D
+warmups. Each path ran two batches of 30 per state. Both paths use
+the same helper and Shell selection code for reuse. The table shows
+batch one in milliseconds. Each cell gives the first request, second
+request and median of the remaining 28. The gap runs from completion
+of the preceding helper, including the setup launch for request one.
+
+| Order and path | Gap | Invocation to main | Qt construction | Acknowledgement |
+| --- | ---: | ---: | ---: | ---: |
+| CD, C | 160.07 / 16.58 / 8.09 | 14.52 / 10.88 / 6.38 | 5.03 / 2.96 / 2.59 | 25.54 / 18.98 / 13.56 |
+| CD, D | 150.86 / 12.54 / 7.49 | 15.51 / 7.64 / 5.44 | 6.38 / 2.67 / 1.80 | 28.13 / 14.73 / 10.23 |
+| DC, D | 312.90 / 9.01 / 7.38 | 5.91 / 5.43 / 4.43 | 3.02 / 1.78 / 1.51 | 13.26 / 9.38 / 8.33 |
+| DC, C | 151.11 / 15.05 / 7.94 | 12.86 / 7.72 / 4.64 | 2.94 / 2.21 / 1.66 | 20.95 / 12.58 / 8.57 |
+
+The first-request penalty followed startup on both paths. Neither order
+nor gap alone predicted it. At entry to main the first requests used
+2.09–6.75 ms of process CPU, with 538–544 minor faults, zero major
+faults, 56 voluntary switches and 0–4 involuntary switches. Elapsed
+time also includes parent spawn and off-CPU time. The first two
+requests spent at most 0.21 ms constructing the launch service and
+preparing its environment, 0.39 ms from Shell reception through
+selection and 0.03 ms submitting focus. Preserve profile validation,
+desktop freshness and ambiguity checks. A separate outlier at C
+sequence 22 spent 157.49 of 169.84 ms between submission to Qt D-Bus
+and Shell reception. These timestamps cannot separate bus delivery
+from event-loop scheduling.
+
+The helper already links with `--as-needed`. The only named executable
+static initializer was for MIME logging. A diagnostic control put
+byte-identical helper libraries on the guest's local initramfs in
+place of the read-only 9p files. In two reversed boots pre-main
+voluntary switches fell to two and the remaining-28 pre-main medians
+fell from 4.43–6.38 to 2.17–2.39 ms. First acknowledgements still
+reached 24.31 ms and Qt construction reached 9.50 ms. Shared storage
+contributes to startup, but the precise cause of the residual delays
+remains unresolved. Exclude this guest change from qualification.
+
+Two early D-first diagnostics stopped during C reuse. The catalog
+confirmed focus, but the client log lacked both the preceding inactive
+transition and a fresh active event. Retain both partial sessions and
+the original complete C-first trace separately. Both orders then
+required client inactivity alongside the existing setup check before
+timing a transition. All 960 reuse requests in the corrected diagnostic
+pair returned the expected result. Timed endpoints stayed unchanged.
+
+#### Focused Release comparison
+
+The only candidate change moved the Shell activation branch ahead of
+`ApplicationLaunchService` construction, preserving command precedence.
+The worker, Shell, compositor plugin and guest filesystem stayed at
+M13g.1. Four separate boots ran baseline CD, candidate CD, candidate DC
+and baseline DC. All used the corrected setup. The historical full
+matrices had different preceding workloads.
+
+Existing-window acknowledgement in ms follows. Each batch cell gives
+median / nearest-rank p95 / maximum / count above 20 ms for 30 samples.
+
+| Run | Path | Batch 1 | Batch 2 |
+| --- | --- | ---: | ---: |
+| M13g matrix | C | 8.38 / 23.16 / 24.11 / 2 | 8.08 / 10.74 / 10.76 / 0 |
+| M13g.1 matrix | C | 8.13 / 15.58 / 21.23 / 1 | 8.40 / 11.49 / 11.76 / 0 |
+| M13g.1 matrix | D | 8.00 / 20.18 / 30.36 / 2 | 7.52 / 8.41 / 8.55 / 0 |
+| Baseline CD | C | 9.53 / 15.21 / 24.33 / 1 | 9.44 / 13.11 / 13.33 / 0 |
+| Baseline CD | D | 9.44 / 24.27 / 26.88 / 3 | 8.50 / 15.57 / 64.49 / 1 |
+| Deferred CD | C | 9.54 / 17.17 / 22.52 / 1 | 8.13 / 11.40 / 11.48 / 0 |
+| Deferred CD | D | 7.76 / 18.68 / 24.26 / 1 | 9.29 / 19.28 / 21.05 / 1 |
+| Baseline DC | D | 13.65 / 32.39 / 34.32 / 5 | 11.83 / 13.85 / 13.85 / 0 |
+| Baseline DC | C | 8.21 / 19.13 / 28.86 / 1 | 8.62 / 11.76 / 12.49 / 0 |
+| Deferred DC | D | 8.47 / 20.92 / 31.15 / 4 | 8.41 / 13.77 / 15.08 / 0 |
+| Deferred DC | C | 12.39 / 24.13 / 29.19 / 2 | 8.92 / 14.38 / 62.98 / 1 |
+
+Deferral improved first-batch D p95 in both orders but worsened C in
+both. In DC the first two C acknowledgements took 29.19 and 24.13 ms.
+D took 31.15 and 14.86 ms, with three later misses. The candidate
+passed all minimized, workspace and already-focused acknowledgement
+batches (worst p95 16.99 ms). Confirmed focus p95 peaked at 20.74 ms.
+Three individual confirmations exceeded 50 ms, reaching 157.20 ms.
+
+Reject deferral as a latency fix. The failed focused gate stops the
+full matrix, so there is no new native launch qualification. Startup
+and launch-worker code stayed unchanged. Reuse the earlier cold boots
+and concurrency evidence only for those unchanged inputs. There is
+no new resident process, polling or persistent cache. The historical
+allocator abort remains unattributed.
+
+All 57 focused Release tests passed, including private D-Bus timeout
+without replay. The candidate passed a managed guest session covering
+ambiguity, service absence, pending requests, expiry, mixed responses,
+launch context and logout. All 1,920 focused Release reuse samples had
+the expected result with no duplicate starts. Rechecking the unchanged
+worker evidence matched 240 starts per session in two sanitizer and
+two Release stress runs.
+
+The local checkpoint `build/m13g2/progress.md` records session digests.
+The raw JSONL and `*.details` files retain individual phases and the
+first two samples. For all 160 focused Release series, `independent`
+reports median, p95, maximum and counts above the applicable limit.
+A second calculation from the catalog and client timestamps agreed.
+Resolve the remaining startup variance and intermittent delivery stalls
+before repeating qualification. Physical desktop acceptance and
+production integration remain pending.
+
 ### M13g.3 lightweight activation client
 
 **Keep the client experimental and defer M13h.** The lightweight client
@@ -1041,6 +1214,339 @@ The raw logs, JSONL, kernel and event archives, source snapshots,
 patches and checksums remain there. See `results`, `intervals`,
 `phases.jsonl`, `summary`, `jobs.results`, `*.events`, `*.stalls`
 and `symbols` for the calculations and attribution.
+
+### Shell main-thread responsiveness investigation after M13g.4
+
+**Pause M13g.* qualification.** Fix the shared icon cache, surface and
+model publication costs, blocking service calls and shutdown hazards below
+before comparing launch clients again. Keep M13h deferred, PA-15 open and
+the historical allocator abort independently unresolved. This investigation
+changes no production behavior, pins or acceptance thresholds.
+
+#### Population and interpretation
+
+The disposable evidence lives in `build/shell-main-thread-audit/`. The
+primary comparison used three independent boots per arm, Shell
+`4170c1554412`, system services `e0c1d6e7dc61`, Qt 6.12.1, labwc 0.20.3,
+four KVM vCPUs, 2 GiB, headless pixman, Qt Quick software rendering and
+read-only 9p /usr. Each boot started with an empty guest home cache, 50
+synthetic desktop entries alongside the installed catalog and a local
+MPRIS player. After a 64 s background observation and a config edit, each
+ran one first-use round and 30 more rounds. A second process used the
+resulting cache and 31 more desktop files. This measures a populated
+restart within each boot. It cannot isolate the effect of cache state
+from changes to the catalog, service state and filesystem residency.
+
+The control ran the previous Release binary. The diagnostic Release build
+recorded monotonic and thread CPU time around Qt notify, selected C++
+methods, dispatcher awake/block and Quick swaps. Main TID comes from the
+ready marker. Service spans shorter than 20 µs were filtered. Constructor
+bodies exclude member initializers. Dispatcher sleep is never charged as a
+stall. Guest schedstat deltas include scheduling between actions and cannot
+partition a particular wait. Separate syscall, lock and debugger runs are
+excluded from primary timing. Boots overlapped on the host. 9p metadata,
+missing icon warnings, unavailable devices and software rendering limit
+transfer to physical hardware.
+
+The control and diagnostic cold medians were 1,726.57 and 1,489.47 ms
+from process launch to the notification capabilities reply. Populated
+medians were 1,085.98 and 1,245.32 ms. Main CPU between cold reply and
+quit rose from 22.31 to 24.09 s (+8.0%), with 1.84 and 1.81 s of run
+queue delay respectively. Repeat Notify round-trip median/p95 went from
+3.94/8.80 to 4.87/8.96 ms. These differences include boot variance and
+probe cost. Do not subtract a fixed overhead. First Quick swap is a
+readiness proxy. A command to the next swap on any surface took 70.63 ms
+median and 126.91 ms p95 for 89/90 repeat launcher requests with a swap
+before the next action. Neither proves presentation, input acceptance or
+focus. Fixed-rate inputs can queue behind the preceding action.
+
+#### Normal measurements
+
+All durations below are milliseconds. Rows give observed calls across
+three boots, inclusive wall time, nearest-rank p95 and cumulative time.
+Rows overlap. First-use groups use method order per boot, including the
+first five sidebar tab requests and both overview modes. At n=3 the p95
+is simply the maximum.
+
+| Main-thread scope | n | Median | p95 | Max | ≥20 | Sum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Launch to first swap, cold | 3 | 1475.85 | 1586.69 | 1586.69 | 3 | 4504.03 |
+| Launch to first swap, populated | 3 | 1230.03 | 1601.79 | 1601.79 | 3 | 3844.85 |
+| startShell, cold | 3 | 1254.69 | 1350.01 | 1350.01 | 3 | 3832.36 |
+| Notification rules, cold | 3 | 29.56 | 33.00 | 33.00 | 3 | 90.29 |
+| Notification rules, populated | 3 | 39.72 | 57.66 | 57.66 | 3 | 134.89 |
+| Launcher start, cold | 3 | 38.45 | 44.54 | 44.54 | 3 | 113.40 |
+| Launcher start, populated | 3 | 3.47 | 9.03 | 9.03 | 0 | 15.51 |
+| Idle daemon detection, cold | 3 | 12.98 | 13.75 | 13.75 | 0 | 39.18 |
+| LockedHint subscription, cold | 3 | 6.52 | 6.69 | 6.69 | 0 | 19.43 |
+| Missing-daemon timer including toast | 3 | 214.65 | 243.86 | 243.86 | 3 | 634.26 |
+| First external Notify | 3 | 85.61 | 115.73 | 115.73 | 3 | 283.33 |
+| Repeat external Notify | 90 | 4.06 | 7.64 | 8.21 | 0 | 384.21 |
+| First launcher toggle | 3 | 64.24 | 83.66 | 83.66 | 3 | 211.65 |
+| Repeat launcher toggle | 90 | 51.21 | 84.29 | 105.59 | 90 | 4935.15 |
+| Launcher result rebuild | 649 | 11.29 | 31.65 | 41.01 | 148 | 9122.01 |
+| Catalog setEntries | 99 | 1.36 | 3.70 | 28.40 | 2 | 236.22 |
+| First sidebar tab sequence, per open | 15 | 355.75 | 1313.81 | 1313.81 | 9 | 6814.86 |
+| Later sidebar tabs | 450 | 12.57 | 70.03 | 94.46 | 201 | 11749.89 |
+| First clipboard toggle | 3 | 42.07 | 78.98 | 78.98 | 3 | 154.44 |
+| Repeat clipboard toggle | 90 | 54.92 | 99.70 | 126.99 | 90 | 5444.34 |
+| Clipboard recall | 90 | 6.37 | 12.44 | 15.43 | 0 | 642.79 |
+| First window and workspace shows | 6 | 29.92 | 56.83 | 56.83 | 5 | 212.42 |
+| Repeat window and workspace shows | 180 | 26.40 | 50.99 | 62.71 | 165 | 5232.05 |
+
+Across the three cold processes, 3,250 non-overlapping outer spans took
+at least 4 ms (64,785.26 ms total). Counts at 8/16/20/50/100 ms were
+2,001/938/787/224/21. The 787 spans at 20 ms or more totaled 43,412.08 ms.
+Populated restarts added 28 spans at 4 ms and nine at 20 ms. There were
+also 1,506 groups of sub-4 ms outer calls separated by less than 0.5 ms
+and summing to at least 4 ms (5.25 median, 9.87 p95, 32.08 maximum,
+9,042.65 total). These are candidates for batching. The grouping does
+not establish a missed display frame.
+
+Two additional boots drove `StatusPopupSurface::show` through a disposable
+Qt hook, with a media tracking handle, workspace shortcuts and a fixture
+focus request. Each recorded 124 shows and 68 compositor publications.
+The first timing column below gives the first-call median across the two boots.
+Other columns cover 60 later calls per popup. This measures surface
+handling without pointer hit testing. No device operation is implied.
+
+| Popup | First | Median | p95 | Max | ≥20 | Sum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Network | 191.97 | 52.26 | 73.14 | 83.22 | 60 | 3062.15 |
+| Audio | 396.85 | 49.54 | 71.91 | 77.27 | 60 | 2800.15 |
+| Bluetooth | 249.42 | 52.20 | 73.83 | 79.75 | 60 | 2914.36 |
+| Storage | 23.68 | 45.78 | 64.32 | 67.86 | 59 | 2492.92 |
+
+#### Attribution and degraded dependencies
+
+* **Icons and QML.** In each of o1/o2 the main TID held the selection
+  mutex 42 times longer than 1 ms. Seventeen holds inside
+  `PerMonitorLayerManager.cpp:30` summed to 947/1,151 ms. Another 21
+  inside sidebar creation and tab opening summed to 1,675/1,482 ms.
+  Four inside toast synchronization and close summed to 382/359 ms.
+  The Core module hash matches M13g.4. See `iconthemeresolver.cpp:893,973`
+  and `hniconprovider.cpp:41,119`. These are direct holds. M13g.4 separately
+  proved worker ownership and main-thread waits of 85.06 and 70.91 ms.
+  Other surface work remains material. Cold startShell median main CPU
+  was 158.64 ms, launcher toggle 27.65 ms and overview show 12.08 ms.
+  Do not attribute all off-CPU time to icons.
+* **Search and completion.** In the primary runs the search routine
+  itself peaked at 0.67 ms. In two separate 31-round runs r1/r2,
+  `LauncherModel.cpp:299` spent 4,605.52 of 4,843.96 ms inside
+  endResetModel including synchronous observers (436 samples, 9.80
+  median, 17.94 p95, 26.75 maximum). The 96 primary worker scans took
+  41.11 ms median and 100.44 ms maximum off-thread. Two future events
+  took 35.79 and 38.06 ms on the GUI thread with setEntries, model reset
+  and MIME refresh nested in delivery.
+* **Missing idle daemon.** The five-second callback in
+  `IdleService.cpp:139–162` includes both a second probe and notification
+  work. Initial toast synchronization alone took 165.00 ms median.
+  The initial close took 85.90 ms median and 97.43 ms maximum. Never
+  charge the whole timer to systemctl. Two integration-instrumented
+  boots measured locker resolution at 26.56 and 34.71 ms. Across startup
+  and recheck, 14 process scans totaled 22.63 ms (1.63 median, 2.03 max)
+  and 14 systemctl checks totaled 141.54 ms (8.65 median, 22.67 max).
+  The separate d2 main-thread syscall trace shows seven systemctl and
+  one loginctl executable access checks.
+* **Injected latency only.** Two fresh s boots combined 80 ms helper
+  wrappers, a 75 ms open delay on one synthetic desktop entry and 90 ms
+  per player GetAll. Attribution comes from the enclosing operation and
+  matching fixture calls. The table excludes these boots from normal
+  results. A further two ps boots delayed only player responses. Three
+  ordinary tracking ticks took 0.75 ms median and 1.55 ms maximum.
+  Player registration can race service construction, so compare actual
+  property calls. Six normal cold player reads peaked at 1.46 ms.
+* **Outstanding work.** In w1/w2 a guest-local marker identified a
+  validator opening a new desktop file. A 180 ms delay there and a
+  concurrent quit exposed the join in `LauncherService.cpp:172–175`.
+  These guests used the instrumented integration library. The ordinary
+  guests loaded the installed integration library.
+
+| Injected case | n | Median | p95 and max | ≥20 | Sum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Idle detection | 2 | 194.02 | 194.40 | 2 | 388.04 |
+| Session lookup and LockedHint subscription | 2 | 95.79 | 96.24 | 2 | 191.59 |
+| Rule load and discovery | 2 | 107.74 | 110.25 | 2 | 215.49 |
+| Cold launcher start | 2 | 118.58 | 120.65 | 2 | 237.15 |
+| MPRIS init including three reads | 2 | 272.73 | 272.76 | 2 | 545.47 |
+| Playing reconciliation | 2 | 91.50 | 92.02 | 2 | 183.00 |
+| Launcher destructor | 2 | 212.03 | 214.78 | 2 | 424.06 |
+
+**Shutdown is unresolved.** All three populated diagnostic restarts
+faulted after the quit request. Two independent GDB boots using the
+Release executable and an injected quit hook also reached SIGSEGV at
+address 1 through QObject destruction, handleScreenRemoved, Wayland
+display/integration destruction and QGuiApplication teardown. This
+localizes the failure but does not identify the invalid owner or prove
+the same failure on a normal session exit. Some cold exits also logged
+a surface destroyed before its role. The primary controls used SIGTERM.
+Do not compare exit latency or conflate either finding with the allocator
+abort.
+
+**Unresolved dispatcher work.** Of 796 primary outer spans at least
+20 ms, 43 had no named child of at least 1 ms. These were 28 Quick view
+exposes, 12 Quick view deferred deletes, one sidebar deferred delete and
+two Wayland display metacalls. Trace scene creation, destruction and
+queued platform events separately before assigning these to services.
+The other 753 have at least a caller or nested operation identified.
+Nested attribution indicates where time was spent, without proving the
+leaf cause. The ledger also flags nine unresolved outer spans in
+supplementary traces. No missing interval is assigned zero cost.
+
+#### Source inventory and execution boundaries
+
+Paths are relative to Shell apps/shell and libs unless identified as
+provider code. GUI means the application thread, including direct signal
+delivery, model observers and QML bindings. Unqualified synchronous file,
+lock and database work has no application-level deadline. Bus calls
+without an explicit bound inherit the transport timeout. A measured
+scope can contain unexercised branches. The following separates those
+from timings above.
+
+| Path and trigger | Thread, scaling and remaining risk | Classification |
+| --- | --- | --- |
+| main.cpp:89–99, ShellApplication.cpp:206,474,614,685 | GUI constructs services before exec, registers QML, starts services and opens layers on global availability or a 3 s fallback. Engine, theme, bindings and view work per output. Screen changes repeat creation. | Confirmed startup, multi-output unexercised |
+| ControlServer, WindowActivationServer, WindowPresentation, CompositorService | Local socket disconnect or bus request enters GUI. Pointer output resolution, catalog matching, snapshot copies, focus callbacks and model signals scale with windows and outputs. A queued request can wait behind any span above. | Confirmed delivery exposure, focus outcome unverified here |
+| IntegrationLoader, labwc plugin and system-services LabwcBackend.cpp:310,437,529 | GUI plugin discovery, Wayland callbacks, membership reconciliation, sorting and publication. Reconnect timers and queued updates already defer work. LabwcConfigWatcher debounces and runs adapter asynchronously. Generic Wayland, Sway and Hyprland use protocol or socket callbacks with parsing and snapshot publication. | Mitigated transport, other backends source-only |
+| PerMonitorLayerManager, TransientSurfaceHost:30, PairedTransientSurfaceHost, LauncherSurface:25, SidebarManager:80, WindowSurface:61, StatusPopupSurface | GUI creates, configures, places and retires views on open, animation, focus, geometry and hide. Bar, background, toast, OSD, tooltip, media, session overlay, tray menus, sidebar loaders and delegates share layout, icon and binding costs. Scene synchronization can wait on rendering. | Confirmed for measured views, remaining views and GPU rendering potential |
+| Qt Core HnIconProvider, IconThemeResolver, GTK cache, HnIconImageProvider, Shell IconImageProvider | GUI URL construction and revision timer share selection state with image loaders. Candidate × theme inheritance × sizes × roots drives file probes. Image-cache mutex is separate. Theme invalidation can repeat misses. | Confirmed, including M13g.4 worker contention |
+| Locker.cpp:15–42, ProcessEnvironment.cpp:9–56, IdleService, SessionBackend | GUI constructor and lock action probe up to three daemons, idle checks two, each scans PID comm files or waits up to 1 s per service plus kill/reap. Logout on labwc, Sway or Hyprland probes managed ownership up to 15 s plus reap. Final commands are detached. | Confirmed probes, lock and logout actions unexercised |
+| LogindSessionResolver:43–66, IdleService:186, IdleInhibitor:29, ScreenSaverAdaptor, SysfsBackend | GUI session PID lookup, loginctl fallback up to 2 s, session lookup, LockedHint, keep-awake FD acquisition. Screen saver registration conflicts query owner, PID and comm. Backlight discovery repeats session resolution, then inotify and asynchronous writes. | Confirmed subscription, successful seat, conflicts, brightness and inhibitor unexercised |
+| SuspendInhibitorService:101–165, ActivityGateManager | Production starts one asynchronous busctl every 5 s while active with 2 s kill timer. GUI parses JSON and replaces rows. Blocking listInhibitors is the synchronous test branch. | Already mitigated, large replies potential |
+| MprisDbus:37–66, MprisService:129,172,215,309,401 | GUI lists names, introspects, fetches root/player and may refetch on selection, owner change or invalidation. 500 ms per GetAll, not a total deadline. Playing with tracking reconciles every 20 s. Artwork network and decode are asynchronous, completion, cache metadata and widget ticks reach GUI. | Confirmed delayed player, ordinary reads bounded in sample |
+| LauncherService:179–232,525–555, DesktopEntryCache, NotificationRuleModel:50,135 | GUI SQLite open/load or scan and rebuild, separate default-app scan and JSON rule load even on cache hit. Per-file I/O and per-entry SQL and indexing. Validator uses pool and own connection after startup or 500 ms debounce, one rerun pending. GUI resets results and updates watches and MIME. | Confirmed startup, publication and join |
+| LauncherModel, RecentAppsTracker:95,132, MimeService:387–535, ApplicationLaunchService:318–345 | GUI scoring, sorting, resets and synchronous recent JSON reads/writes. MIME helpers asynchronous, per-role starts and completion fan-out on GUI. Launch manager, helper and job waits run on pool with 15 s deadline and cleanup. | Confirmed reset, recent I/O potential, launch waits mitigated |
+| NotificationServer:138, NotificationService:608, NotificationStore:238–282, NotificationRuleStore:197–208 | Arrival, expiry, dismissal and sidebar unread transitions run GUI matching, grouping, icon and delegate work per item. Full history JSON load on GUI, populated median 0.09 ms, max 0.21. Writes use worker snapshots with dirty coalescing. History destructor waits and may flush synchronously. | Confirmed toast path, large history and final flush potential |
+| CalendarService, CalendarCache, CalendarSyncManager:65–67,151–166,290–325 | GUI opens SQLite, prunes, queries ranges, processes provider results, replaces events and schedules boundaries. Startup median 5.44 ms, max 6.07. Empty refresh max 0.37. Configured CalDAV/ICS fetch and parsing run on pool at 15/60 min with provider identity checks. Sync credential access and HTTP loop require worker context. GUI reminder query every active minute can call Notify per event. Destructor joins fetches. | Confirmed open cost, populated transactions, reminders, credentials and join unexercised |
+| UDisks2Backend:68,160,359 and StorageService:260–280 | Discovery and operations asynchronous, up to 120 s for operations. GUI model and operation signals rebuild volumes, querying QStorageInfo per mounted volume. Three empty refreshes peaked at 0.04 ms. | Potential, no mounted removable or stalled filesystem exercised |
+| ResourceMonitorService:85–119 | First consumer and 1 s ticks read proc, parse CPU/memory and publish on GUI. 93 samples, 0.49 median, 1.25 p95, 4.50 max, 59.88 total. Capacity work every 30 s uses one pool job with session guard. | Capacity mitigated, sustained many-core cost unexercised |
+| BatteryService, LidStateMonitor, PowerProfilesService, DbusPropertyClient:56–104, LowBatteryMonitor:106 | GUI startup, owner and device changes use registration, enumeration, property reads and writes, plus synchronous low-battery Notify. UPower enumeration peaked at 1.23 ms and nine GetAll at 0.96 ms. | Potential, no battery transition or delayed system bus |
+| NetworkService, NetworkManagerBackend:145–228, BlueZBackend, BluetoothService, PulseAudioBackend:461,481,817, HeadsetService:60–86 | Network polling at 2/2.5 s when active and scan/connection work use pool, BlueZ requests and headset helper asynchronous. GUI merges replies, can take Pulse threaded-mainloop locks and joins network futures or killed helper at destruction. | Transport largely mitigated, audio connection failed, hardware and teardown contention unexercised |
+| PortalService, PortalDbus, TrayWatcher:310,448,481,529, TrayModel, DbusMenuClient, AiChatService, PackageUpdatesService, SettingsNavigationService | Startup, owner changes and interaction use watchers, asynchronous calls or NoBlock. Tray requests typically 5 s, some 2 s. GUI still registers services, parses introspection, layouts, pixmaps and property bursts, then resets models. | Mitigated requests, large menus and owner churn potential |
+| SessionIntegrationService:150–198, GuardedProcessRunner, weather and system info | Diagnostic pool fans out probes, including helper waits up to 1 s start, 5 s finish and 1 s reap. GUI merges and joins on shutdown. Weather network asynchronous, cache files, JSON, OS release and logo discovery synchronous on startup or refresh. | Worker waits mitigated during interaction, file size and outstanding work potential |
+| ConfigService:15–49, ShellRuntime:30,68,88, Logger:88–93,245–255, Qt appearance_runtime and Config document reader | GUI constructor and 200 ms debounced reload read, decode and fan out changes. Explicit preferences sync, theme lookup and settings reads can hit disk. Log writers on any thread serialize and flush. 102 config parses peaked at 0.66 ms. | Small edit measured, large documents, slow writes and log contention potential |
+| ClipboardTransport:52–117,339–367 and ClipboardHistory:104–126,246 | Nonblocking notifier transfers, GUI capture, normalization, linear deduplication and recall. History capped at 128 MiB, thumbnail input at 32 megapixels. Provider copies payload under mutex then decodes off-lock. 171 measured captures peaked at 0.37 ms. Two extra boots recorded 248 worker thumbnails (21.49 median, 25.46 p95, 36.43 max, 5,440.66 total) for repeated 1920×1080 PNG and text input. | Decode mitigated, recall and publication confirmed, payload limits unexercised |
+| ShellApplication:303–340, OverviewThumbnails:49,248,280,447,666 | GUI protocol delivery, frame copies per stream and shared frame map, provider reads under mutex. Requires eligible window identifiers and workspace membership. | Overview shows confirmed. No frame notification in either capture-probed run. Capture cost, focus confirmation and slow consumer contention unverified |
+
+#### Remediation order and regression gates
+
+1. **Remove icon filesystem work from GUI and shared critical sections.**
+   Publish immutable theme/search snapshots and a nonblocking revision.
+   Use bounded shared-pool lookups keyed by theme generation, name, size
+   and scale. Deduplicate in flight, invalidate on changes, drop stale
+   results and coalesce GUI updates. Exercise cold hits, misses, fallback,
+   theme replacement, concurrent worker misses and notification arrival.
+   Assert no filesystem access under the publication lock and no GUI
+   wait for a worker. Repeat the owner trace and activation overlap.
+2. **Bound surface creation and publication.** After measuring the icon
+   residual, stage GUI construction, avoid redundant opens and full resets,
+   batch role changes and preserve selection. Keep views, models, Wayland
+   roles and rendering lifecycle on their required threads. Cancel pending
+   opens on hide, output removal or owner change. Test typing, selection,
+   unread state, popup replacement, overview activation and first input
+   during a catalog refresh. Trace the unresolved expose and delete events.
+   Only move scoring to a bounded job if it remains material, using an
+   immutable index and latest-query generation.
+3. **Share desktop discovery and remove synchronous probe chains.**
+   One coalesced pool scan should publish an immutable catalog with
+   separate default-app and launcher filtering. Serialize SQLite access
+   on a worker-owned connection, cancel between directories, fence by
+   generation and publish bounded diffs to both consumers. Preserve rule
+   decisions before catalog readiness. Test cold, corrupt and populated
+   databases, slow files, edits during scanning and shutdown. Use the same
+   snapshot pattern for PID scans. Run systemctl, loginctl and session
+   ownership helpers with asynchronous QProcess, deadlines, kill and
+   asynchronous reap. Revalidate at lock/logout, fail closed on ambiguous
+   ownership and test daemon arrival during the delayed warning.
+4. **Replace blocking bus round trips.** Start with MPRIS and logind,
+   then battery, profile and reminder paths. Use explicit messages and
+   bounded pending calls, one refresh per owner, owner/track generations,
+   disconnect on destruction and close obsolete inhibitor FDs. Preserve
+   notification ordering and reminder deduplication. Test late replies,
+   service loss, replacement, timeout and reacquisition during interaction.
+5. **Resolve shutdown safety before qualification.** Investigate the
+   screen-removal fault independently from the allocator abort. Reproduce
+   clean exit without the hook, trace role destruction and use local
+   sanitizer guests for lifetime attribution. Replace worker captures of
+   service objects with owned inputs and cancellation tokens. Stop
+   admission, detach callbacks, serialize final durable writes and drain
+   asynchronously before Qt teardown. Test active validator, calendar,
+   network, history and diagnostics jobs, including the delayed-open case.
+   Apply these ownership rules from the first migration.
+6. **Close coverage gaps before promoting speculative changes.** Test
+   slow mounted volumes, populated reminders, device/portal churn, log
+   backpressure and actual captured frames. If confirmed, coalesce
+   capacity jobs by mount identity and discard unmounted results. Use
+   one serialized worker-owned calendar connection, transactional writes,
+   account generations and immutable range results. For large config or
+   history reads use bounded pool parsing with revision checks and
+   ordered writes. Limit GUI publication per turn and drop superseded
+   frames outside the frame lock. Test cancellation, stale completions,
+   persistence and burst latency for each migration.
+
+Repeat the same local controls and trace matrix after each affected
+stage. Resolve confirmed blockers before resuming M13g.*. Keep 4/8/16/
+20/50/100 ms as diagnostic cutoffs only. The M13g.4 acknowledgement,
+focus, native launch and paired-gain requirements above still apply.
+
+#### Evidence and limitations
+
+The 24 boot IDs in `verified` include setup, control and diagnostic boots.
+`files.tsv` and `sites.tsv` index the source sweep and candidate locations,
+including test-only and alternate paths. `pins`, source archives, guest
+roots, initrds, manifests, module hashes and `evidence.sha` identify inputs.
+Each raw guest tar contains the available timing, map, error and trace
+files. `report.py` produces `summary` and `stalls.tsv` with TID-filtered
+timings, action context, outer flag and nested scopes. `locks.py` joins
+owner stacks to spans. `verify.py` checks populations and coverage.
+Two wrapper processes (p2 and r1) returned 143 after guest output. Both
+logs contain DONE and power down, and their complete archives passed
+inspection. Their manifests were extracted from the serial logs. The
+first syscall pilot d1 timed out stopping strace and was superseded
+by d2. The first popup driver could issue duplicate file notifications,
+so per-popup figures use only p2/p3 with one recorded show per request.
+The ledger covers observed instrumented operations. Uninstrumented
+library internals, gaps outside notify, physical input and successful
+hardware operations remain outside its guarantees.
+
+#### Shell responsiveness remediation ledger
+
+Local candidate evidence lives under `build/shell-responsiveness/` by
+milestone. Keep the original investigation separate. Install the
+[Qt icon provider](../../holonight-qt/docs/sdd/icon-lookup/README.md)
+into a disposable prefix before building the
+[Shell consumer](../../holonight-shell/docs/sdd/shell-responsiveness.md).
+No component pin or qualification change follows from a diagnostic run.
+
+* SR1. Atomic revision reads, separate synchronous and worker selection
+  caches, coalesced deferred requests and cancellable image responses.
+  With 1.5 s injected into icon discovery, the first candidate still
+  spent 425.7 ms deleting a view (td1). Moving work out of the engine
+  image reader eliminated view deletions over 20 ms in asyncd1. That
+  boot recorded worker icon probes and no main-thread icon probes in
+  the instrumented stat, lstat and inotify calls. Repeated notification
+  round trips had 7.97 ms p95 and 8.04 ms maximum over 30 samples.
+  The ordinary Release control asyncc1 had 8.08 ms p95. The guest
+  exercised hicolor misses. Use the separate rendering tests for pixels.
+* SR2. The asynct1 baseline still had 31 sidebar command dispatches
+  over 20 ms. Investigate page incubation, hidden delegates and
+  incremental launcher publication separately from icon resolution.
+* SR4. The delayed session helper and media guest resumed1 loaded the
+  staged modules. Its 30 repeated notification round trips had 7.404 ms
+  p95 and 7.442 ms maximum. This guest used SIGTERM for cleanup.
+* SR5. All eight earlier instrumented exits returned zero but reported
+  a Wayland role ordering error. After rebuilding the staged static
+  Wayland library and relinking Shell, rolefix1 and rolefixasan1 each
+  completed a cold and a warm quit. All 28 roles were destroyed before
+  their surfaces. The guest used a quit hook. The separate provider
+  test exercised ordinary Qt quit and stale callbacks at four scale
+  combinations. The earlier screen-removal SIGSEGV was not reproduced.
+  Its cause and the independent allocator abort remain unconfirmed.
+* Catalog, service, lifetime and workload qualification remain open.
+
+M13g.* qualification remains paused. M13h stays deferred and PA-15 open.
+Notification round trips do not measure activation acknowledgement,
+confirmed focus or native launch.
 
 ## Shell idle and interaction
 
