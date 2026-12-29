@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+grep -qw "m13f" /proc/cmdline || exit 1
+set -ex
+systemctl --user list-units --no-pager | head
+export WLR_XWAYLAND=/opt/xwayland WLR_BACKENDS=headless WLR_RENDERER=pixman XDG_CURRENT_DESKTOP=labwc
+systemctl --user import-environment WLR_XWAYLAND WLR_BACKENDS WLR_RENDERER XDG_CURRENT_DESKTOP
+mkdir -p .config/labwc
+mkdir -p .config/holonight .local/share/applications /tmp/.X11-unix
+echo '<labwc_config><desktops number="2"/></labwc_config>' >.config/labwc/rc.xml
+echo "uwsm finalize &" >.config/labwc/autostart
+echo "export WLR_XWAYLAND=/opt/xwayland WLR_BACKENDS=headless WLR_RENDERER=pixman" >.profile
+mkdir -p "$XDG_RUNTIME_DIR/uwsm"
+export XDG_SESSION_ID=1 XDG_SEAT=seat0 XDG_VTNR=1
+env -0 >"$XDG_RUNTIME_DIR/uwsm/env_login"
+systemctl --user start wayland-session@labwc.target || journalctl --no-pager -n 40
+systemctl --user list-units 'wayland*'
+systemctl --user is-active graphical-session.target
+export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p')
+export LANG=C.UTF-8
+python -u /opt/guest.py

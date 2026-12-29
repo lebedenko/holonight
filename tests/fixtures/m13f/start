@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+grep -qw "m13f" /proc/cmdline || exit 1
+set -x
+export SYSTEMD_PAGER=cat SYSTEMD_COLORS=0 TERM=dumb
+mkdir -p /run/user/1000
+chown test /run/user/1000
+chmod 700 /run/user/1000
+export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus HOME=/home/test USER=test LOGNAME=test
+cd /home/test
+systemd-run --unit=guest --property=User=test --property=Delegate=yes --setenv=XDG_RUNTIME_DIR --setenv=DBUS_SESSION_BUS_ADDRESS /usr/lib/systemd/systemd --user
+sleep 2
+systemctl status guest
+setpriv --reuid=test --regid=test --clear-groups bash /run-test
+journalctl --no-pager | grep -E "fixture|uwsm|labwc|wayland|error|trial|holonight-shell" | grep -v "image provider\|image://"
+journalctl --no-pager -n 12
+systemctl poweroff -ff

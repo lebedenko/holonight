@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Unit]
+DefaultDependencies=no
+Wants=dbus.socket systemd-journald.socket
+After=dbus.socket systemd-journald.socket
+[Service]
+StandardOutput=tty
+StandardError=tty
+ExecStart=/bin/bash /start
