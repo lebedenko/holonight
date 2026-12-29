@@ -186,6 +186,18 @@ on 2026-12-29 recorded 60 successful UWSM launches. Batch p95 values were
 dispatch remains open. Separate diagnostics showed most time in the UWSM
 child but did not isolate the cause of the slow launches.
 
+The [M13e managed launcher evaluation](ecosystem-performance.md#m13e-managed-launcher-evaluation)
+retains `uwsm app` pending correctness work. In two Desktop batches of
+30 launches each, the Release baseline reached 107.69 / 106.32 ms p95,
+`uwsm-app` 68.31 / 67.65 ms and native systemd 51.49 / 54.33 ms. All
+launches succeeded. Both candidates missed the 50 ms engineering target.
+Native won both paired orders without a resident daemon. Prioritize it
+for follow-up while keeping UWSM session management. Require literal
+dollar arguments, desktop field and terminal compatibility, per-launch
+activation, safe environment propagation and single completion without
+fallback. The daemon also took 1.09 seconds on physical first use.
+PA-15 requires separate adoption, installation and independent retesting.
+
 Desktop PA-15 failed on 2026-12-27. With live user service activation,
 dispatch of `/usr/bin/true` took 117.54 ms at p95 and 117.89 ms on repeat
 (30 timed launches each, target below 100 ms). Wayland startup passed

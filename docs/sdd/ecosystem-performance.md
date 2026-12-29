@@ -183,10 +183,133 @@ validate, 0.788 for bus setup, 3.719 for manager discovery, 68.474 for
 the UWSM child and 0.855 from callback to exit.
 
 UWSM dominated elapsed time. No probe exceeded 100 ms, so the cause of
-the slowest launches remains unresolved. Next, collect phase timings
-during slow dispatches and correlate UWSM child duration with service
-activation and manager discovery before choosing an optimization. Preserve
+the slowest launches remains unresolved. The following comparison measures
+backend alternatives independently of that attribution question. Preserve
 managed launching, fresh validation, timeouts and error reporting.
+
+### M13e managed launcher evaluation
+
+**Retain `uwsm app` for now.** On 2026-12-29 native systemd was fastest and
+both candidates cleared the standalone 100 ms gate. Neither reached 50 ms
+p95 twice. Both failed correctness checks. Prioritize native systemd for
+further work because it avoids a resident process and won both paired
+comparisons. Keep UWSM responsible for environment preparation, compositor
+startup and logout. No production launcher or installed files changed.
+
+#### Physical Desktop measurements
+
+Shell `4170c155`, one native Ninja Release build, Qt 6.12.1, UWSM 0.28.0-1,
+Linux 7.3.11-arch1-2, labwc on eDP-1 at 2560 × 1600, 240.001 Hz, scale 1.25,
+AC, powersave. One-minute load ranged from 1.27 to 1.62. Compositor and
+daemon invocation IDs, display, power, live configuration and binary and
+dependency hashes remained stable across the warm run.
+
+Run from the umbrella with installed dependencies. Use `first` only when
+the daemon is already inactive and both pipes are absent. It starts the
+installed daemon. Never stop a live daemon to manufacture that condition.
+
+```sh
+python3 scripts/m13e-build.py
+python3 -m scripts.m13e first
+python3 -m scripts.m13e compare
+python3 -m scripts.m13e idle
+```
+
+The builder recompiles a copy of ApplicationLaunchService for each candidate.
+A invokes `uwsm-app -t service --`. B uses the existing native D-Bus path
+with the graphical slice, cgroup lifetime and working directory. Each fresh
+helper validates the temporary profile, discovers the manager and dispatches
+`/usr/bin/true` with the existing 15-second deadline and no fallback. The
+clock covers spawn through acknowledgement and exit. Separate action probes
+never enter the timing series. First use preceded all warm samples.
+
+| Batch | Backend | Median ms | p95 ms | Max ms | Success | >50 ms | >100 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Standalone 1 | Baseline | 92.87 | 107.69 | 108.92 | 30/30 | 30 | 6 |
+| Standalone 1 | A | 60.40 | 68.31 | 69.78 | 30/30 | 30 | 0 |
+| Standalone 1 | B | 45.90 | 51.49 | 54.27 | 30/30 | 5 | 0 |
+| Standalone 2 | Baseline | 94.39 | 106.32 | 107.32 | 30/30 | 30 | 4 |
+| Standalone 2 | A | 59.28 | 67.65 | 68.83 | 30/30 | 28 | 0 |
+| Standalone 2 | B | 45.44 | 54.33 | 55.96 | 30/30 | 7 | 0 |
+| Interleaved 1 | Baseline | 99.01 | 106.54 | 107.92 | 30/30 | 30 | 13 |
+| Interleaved 1 | A | 53.10 | 61.74 | 62.38 | 30/30 | 18 | 0 |
+| Interleaved 1 | B | 46.25 | 55.51 | 55.53 | 30/30 | 10 | 0 |
+| Interleaved 2 | B | 40.63 | 51.85 | 56.06 | 30/30 | 2 | 0 |
+| Interleaved 2 | A | 60.70 | 69.30 | 70.09 | 30/30 | 28 | 0 |
+| Interleaved 2 | Baseline | 102.63 | 110.94 | 115.05 | 30/30 | 30 | 20 |
+| 10 × 4 concurrent | A | 53.57 | 71.76 | 73.57 | 40/40 | 27 | 0 |
+| 10 × 4 concurrent | B | 52.02 | 58.64 | 60.48 | 40/40 | 25 | 0 |
+| Physical first | A | 1092.28 | 1092.28 | 1092.28 | 1/1 | 1 | 1 |
+| Physical first | B | 42.49 | 42.49 | 42.49 | 1/1 | 0 | 0 |
+| Fresh guest sessions | A | 1118.01 | 1168.25 | 1168.25 | 5/5 | 5 | 5 |
+| Fresh guest sessions | B | 64.06 | 115.05 | 115.05 | 5/5 | 4 | 1 |
+
+Independent replay of the raw nanoseconds reproduced the counts, medians,
+nearest-rank p95, maxima and paired intervals. All four helper lifetimes
+overlapped in every burst. The interleaved order reversed for pass 2.
+Each comparison cleared ≥5% median gain and a positive lower bound in
+both passes with 5,000 matched bootstrap draws.
+
+| Paired median gain | Forward % [95% CI] | Reverse % [95% CI] |
+| --- | ---: | ---: |
+| A over baseline | 47.06 [44.99, 51.23] | 41.15 [39.30, 44.49] |
+| B over baseline | 51.98 [48.84, 54.90] | 59.55 [58.16, 61.35] |
+| B over A | 11.55 [3.69, 15.95] | 33.16 [27.60, 36.47] |
+
+The installed client polls once per second for absent pipes. Five separate
+KVM boots alternated first backend, starting with A. Guest times include
+first use in headless labwc and are separate from physical acceptance.
+Native has no daemon to initialize. On Desktop the settled daemon held
+31,528 KiB RSS and 19,918 → 19,917 KiB PSS. Its sole thread accumulated
+zero CPU nanoseconds and zero additional scheduling slices over 60 seconds,
+so `schedstat` showed no wakeups resulting in execution. No kernel
+wakeup trace was collected. In a guest, holding the client lock for one second
+delayed A to 1,066 ms while B finished in 54 ms. The installed client
+serializes pipe exchange with flock and releases it before execution.
+
+#### Compatibility and adoption gates
+
+- In all three paths the probe received spaces, Unicode, an empty argument,
+  semicolon, wildcard and literal `%c` in custom commands. Standalone
+  `$HOME` and `$USER` expanded and `$(true)` disappeared. This shared
+  defect breaks literal argv. Require exact preservation through systemd
+  and verify the child vector before adopting either candidate.
+- Baseline and A expanded desktop name, file, icon, literal percent and
+  omitted the empty file list. B dropped `%c`, `%k` and `%i` on ordinary,
+  action and terminal entries. All selected the Inspect action, passed
+  the terminal fixture `-e` and honored a Path containing spaces. B uses
+  its own emulator selection. Verify desktop expansion and configured
+  terminal policy before adoption.
+- All received Wayland and labwc, fresh service IDs and no inherited
+  listen descriptors or notify socket. Baseline and A used the manager
+  override and lost caller XDG_ACTIVATION_TOKEN and DESKTOP_STARTUP_ID.
+  B forwarded both and the caller override, including the caller's shorter
+  desktop list. Define which manager and caller variables may pass through,
+  preserve per-launch activation and exclude service controls.
+- All three produced distinct Type=exec, ExitType=cgroup services in
+  app-graphical.slice with CollectMode=inactive-or-failed, After and PartOf
+  graphical-session.target. Actual process cgroups matched. All three
+  remained active across a guest HoloNight Shell PID change and became
+  inactive on UWSM session shutdown.
+- Missing programs, a missing interpreter and unavailable manager in
+  service context failed without execution. For each backend a mixed
+  four-request burst returned success, success, failure, success with
+  exactly three corresponding child records. Interrupting A during a
+  request yielded one launch after daemon restart. Masking the daemon
+  failed after 10.11 s with no execution. Recovery launched once. Private
+  bus tests verified rejection, timeout cleanup of only the new unit and
+  single completion. Preserve these guarantees and never retry an
+  uncertain launch through another backend.
+
+Local evidence under ignored `build/m13e` includes `first-rvibhuco.jsonl`,
+`compare-9ofyxhuz.jsonl`, `idle-5w9kqc75.jsonl`, `cold.jsonl` and
+`guest.jsonl` with a second run in `repeat.jsonl`. Comparison SHA-256
+`716005373bd39a83821a66b1a502636d2f5382488d560e134ce330e9305c322a`.
+The [guest fixtures](../../tests/fixtures/m13e/) exercise the shared
+service. The verifier intentionally reports the outstanding contract gaps.
+Repeat functional and timing gates on the corrected implementation before
+a separate adoption decision. PA-15 remains open through installation and
+independent physical acceptance.
 
 ## Shell idle and interaction
 

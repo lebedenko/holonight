@@ -1,0 +1,32 @@
+#!/usr/bin/python
+# SPDX-License-Identifier: GPL-3.0-or-later
+import json
+import os
+import sys
+import time
+
+keys = [
+    "WAYLAND_DISPLAY",
+    "XDG_CURRENT_DESKTOP",
+    "XDG_ACTIVATION_TOKEN",
+    "DESKTOP_STARTUP_ID",
+    "M13E_APP",
+    "LISTEN_FDS",
+    "NOTIFY_SOCKET",
+    "SYSTEMD_EXEC_PID",
+    "INVOCATION_ID",
+    "WRAPPER",
+]
+with open("/home/test/events", "a") as f:
+    print(
+        json.dumps(
+            {
+                "pid": os.getpid(),
+                "args": sys.argv[1:],
+                "cwd": os.getcwd(),
+                "env": [os.getenv(k) for k in keys],
+            }
+        ),
+        file=f,
+    )
+time.sleep(110)
