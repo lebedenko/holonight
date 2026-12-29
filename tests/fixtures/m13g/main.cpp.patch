@@ -1,0 +1,40 @@
+--- a/apps/shortcut/main.cpp
++++ b/apps/shortcut/main.cpp
+@@ -73,6 +73,9 @@
+     return failure("No active shortcut for this action");
+
+   ApplicationLaunchService service;
++  service.native = QFileInfo(app.applicationFilePath()).fileName() == "native";
++  service.token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
++  service.startup = qEnvironmentVariable("DESKTOP_STARTUP_ID");
+   const auto done = [](const QString&, const QString& error) {
+     phase("ack");
+     QCoreApplication::exit(error.isEmpty() ? 0 : failure(error));
+@@ -83,16 +86,16 @@
+     LauncherCommand request;
+     request.program = argv.takeFirst();
+     request.arguments = std::move(argv);
++    phase("launch");
+     service.launch(std::move(request), &app, done);
+     return QCoreApplication::exec();
+   }
+   if (const auto desktop = profile.applications.find(id); desktop != profile.applications.end()) {
+     if (!modeFor(QString::fromStdString(id)).isEmpty()) return activate(app, QString::fromStdString(id));
+-    service.native = QFileInfo(app.applicationFilePath()).fileName() == "native";
+     for (const auto& entry : DesktopEntryScanner().scan()) {
+       if (QFileInfo(entry.desktop_file).fileName() != QString::fromStdString(desktop->second)) continue;
+       phase("launch");
+-      service.launchDesktop(entry, {}, &app, done);
++      service.launchDesktop(entry, app.arguments().value(3), &app, done);
+       return QCoreApplication::exec();
+     }
+     return failure("Shortcut application is unavailable");
+@@ -194,7 +197,7 @@
+   const auto profile = HoloNight::Config::readShortcuts();
+   phase("validated");
+   if (!profile) return failure("Cannot read shortcut profile");
+-  if (args.size() == 3 && args[1] == "dispatch") return dispatch(app, *profile.value, args[2].toStdString());
++  if ((args.size() == 3 || args.size() == 4) && args[1] == "dispatch") return dispatch(app, *profile.value, args[2].toStdString());
+   if (args.size() == 3 && args[1] == "apply") return project(args[2], *profile.value, {}, true);
+   if (args.size() == 4 && args[1] == "render") return project(args[2], *profile.value, args[3], false);
+   return failure("Expected terminal, applications, dispatch ACTION, apply SESSION or render SESSION SOURCE");

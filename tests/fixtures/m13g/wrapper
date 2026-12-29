@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+case "$0" in
+  /opt/alternate)
+    [ "$1" = "two words" ] && [ "$2" = --run ] || exit 1
+    export WRAPPER=configured
+    shift 2 ;;
+  /opt/preferred|/opt/lab-sensible-terminal)
+    [ "$1" = -e ] || exit 1
+    if [ "$0" = /opt/preferred ]; then export WRAPPER=preferred; else export WRAPPER=fallback; fi
+    shift ;;
+  *) exit 1 ;;
+esac
+exec "$@"

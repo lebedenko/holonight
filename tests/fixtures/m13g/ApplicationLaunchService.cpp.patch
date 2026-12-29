@@ -1,0 +1,231 @@
+--- a/libs/holonight-services/src/ApplicationLaunchService.cpp
++++ b/libs/holonight-services/src/ApplicationLaunchService.cpp
+@@ -19,6 +19,7 @@
+ #include <QtConcurrent>
+
+ #include <memory>
++#include "NativeDesktop.h"
+
+ namespace {
+ struct Property {
+@@ -29,7 +30,7 @@
+ struct Exec {
+   QString path;
+   QStringList argv;
+-  bool ignore{};
++  QStringList flags;
+ };
+ using Execs = QList<Exec>;
+ struct Auxiliary {
+@@ -51,13 +52,13 @@
+ }
+ QDBusArgument& operator<<(QDBusArgument& argument, const Exec& value) {
+   argument.beginStructure();
+-  argument << value.path << value.argv << value.ignore;
++  argument << value.path << value.argv << value.flags;
+   argument.endStructure();
+   return argument;
+ }
+ const QDBusArgument& operator>>(const QDBusArgument& argument, Exec& value) {
+   argument.beginStructure();
+-  argument >> value.path >> value.argv >> value.ignore;
++  argument >> value.path >> value.argv >> value.flags;
+   argument.endStructure();
+   return argument;
+ }
+@@ -141,37 +142,29 @@
+       return "Desktop action was not found";
+     }
+   }
+-  QString terminal;
+-  if (selected.terminal) {
+-    QStringList candidates{
+-        QString::fromLocal8Bit(qgetenv("TERMINAL")).trimmed(),
+-        "foot",
+-        "kitty",
+-        "alacritty",
+-        "wezterm",
+-        "konsole",
+-        "gnome-terminal",
+-        "xfce4-terminal",
+-        "xterm",
+-    };
+-    for (const auto& candidate : candidates) {
+-      if (!candidate.isEmpty() && !QStandardPaths::findExecutable(candidate).isEmpty()) {
+-        terminal = candidate;
+-        break;
+-      }
+-    }
+-    if (terminal.isEmpty()) {
+-      return "No terminal emulator is available";
+-    }
+-  }
+-  const QString workingDirectory = command.working_dir;
+-  command = commandForDesktopEntry(selected, terminal);
+-  if (command.working_dir.isEmpty()) {
+-    command.working_dir = workingDirectory;
+-  }
++  auto words = expandExec(selected.exec, &selected);
++  if (words.isEmpty()) return "Invalid desktop Exec";
++  command.program = words.takeFirst();
++  command.arguments = words;
+   return {};
+ }
+-Properties systemdProperties(const LauncherCommand& command, QDBusInterface& manager, const QDBusConnection& bus, const QProcessEnvironment& env) {
++// Use fixed signatures on launch workers. Dynamic proxies create service
++// watchers and perform implicit introspection outside the startup budget.
++QDBusMessage managerCall(const QDeadlineTimer& deadline, const QString& method, const QVariantList& args = {}) {
++  auto message = QDBusMessage::createMethodCall("org.freedesktop.systemd1", "/org/freedesktop/systemd1",
++                                                "org.freedesktop.systemd1.Manager", method);
++  message.setAutoStartService(false);
++  message.setArguments(args);
++  return QDBusConnection::sessionBus().call(message, QDBus::Block, int(qMax<qint64>(1, deadline.remainingTime())));
++}
++QDBusReply<QDBusVariant> property(const QDeadlineTimer& deadline, const QString& path, const QString& interface,
++                                  const QString& name) {
++  auto message = QDBusMessage::createMethodCall("org.freedesktop.systemd1", path, "org.freedesktop.DBus.Properties", "Get");
++  message.setAutoStartService(false);
++  message << interface << name;
++  return QDBusConnection::sessionBus().call(message, QDBus::Block, int(qMax<qint64>(1, deadline.remainingTime())));
++}
++Properties systemdProperties(const LauncherCommand& command, const QDeadlineTimer& deadline, const QProcessEnvironment& env) {
+   Properties properties;
+   auto add = [&properties](const QString& name, const QVariant& value) {
+     properties.append({.name = name, .value = QDBusVariant(value)});
+@@ -183,34 +176,29 @@
+   add("Restart", "no");
+   add("StandardOutput", "journal");
+   add("StandardError", "journal");
+-  const auto environment = ApplicationLaunchService::nativeEnvironment(env);
+-  add("Environment", environment.toStringList());
++  QStringList unset{"NOTIFY_SOCKET", "LISTEN_PID", "LISTEN_FDS", "LISTEN_FDNAMES", "WATCHDOG_PID", "WATCHDOG_USEC"};
++  for (const auto* key : {"XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"})
++    if (!env.contains(key)) unset << key;
++  add("UnsetEnvironment", unset);
++  add("Environment", env.toStringList());
+   add("WorkingDirectory", command.working_dir.isEmpty() ? QDir::currentPath() : command.working_dir);
+-  QDBusReply<QDBusObjectPath> target = manager.call("GetUnit", "graphical-session.target");
+-  if (target.isValid()) {
+-    QDBusInterface state("org.freedesktop.systemd1", target.value().path(), "org.freedesktop.systemd1.Unit", bus);
+-    if (state.property("ActiveState").toString() == "active") {
+-      add("PartOf", QStringList{"graphical-session.target"});
+-      add("After", QStringList{"graphical-session.target"});
+-    }
++  QDBusReply<QDBusObjectPath> target = managerCall(deadline, "GetUnit", {"graphical-session.target"});
++  if (!target.isValid()) return {};
++  const auto state = property(deadline, target.value().path(), "org.freedesktop.systemd1.Unit", "ActiveState");
++  if (!state.isValid()) return {};
++  if (state.value().variant().toString() == "active") {
++    add("PartOf", QStringList{"graphical-session.target"});
++    add("After", QStringList{"graphical-session.target"});
+   }
+   QStringList argv{command.program};
+   argv << command.arguments;
+-  add("ExecStart", QVariant::fromValue(Execs{{.path = command.program, .argv = argv, .ignore = false}}));
++  add("ExecStartEx", QVariant::fromValue(Execs{{.path = command.program, .argv = argv, .flags = {"no-env-expand"}}}));
+   return properties;
+ }
+ QString executeSystemd(const LauncherCommand& command, const QDeadlineTimer& deadline, const QProcessEnvironment& env) {
+   auto bus = QDBusConnection::sessionBus();
+-  QDBusInterface manager("org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager",
+-                         bus);
+-  manager.setTimeout(static_cast<int>(qMax<qint64>(1, deadline.remainingTime())));
+-  if (deadline.hasExpired()) {
+-    return "Application startup timed out; outcome uncertain";
+-  }
+-  if (!manager.isValid()) {
+-    return "Systemd user manager became inaccessible";
+-  }
+-  const auto properties = systemdProperties(command, manager, bus, env);
++  const auto properties = systemdProperties(command, deadline, env);
++  if (properties.isEmpty()) return "Systemd manager or graphical session unavailable";
+   const QString unit = ApplicationLaunchService::nativeUnitName(command.program);
+   ApplicationLaunchJobObserver observer;
+   QEventLoop loop;
+@@ -222,7 +210,7 @@
+                    "JobRemoved", &observer, SLOT(jobRemoved(uint, QDBusObjectPath, QString, QString)))) {
+     return "Could not monitor application startup";
+   }
+-  const auto subscription = manager.call("Subscribe");
++  const auto subscription = managerCall(deadline, "Subscribe");
+   if (subscription.type() == QDBusMessage::ErrorMessage && !subscription.errorName().endsWith("AlreadySubscribed")) {
+     return subscription.errorMessage();
+   }
+@@ -231,15 +219,14 @@
+   }
+   timeout.setTimerType(Qt::PreciseTimer);
+   timeout.start(static_cast<int>(deadline.remainingTime()));
+-  manager.setTimeout(static_cast<int>(qMax<qint64>(1, deadline.remainingTime())));
+-  QDBusReply<QDBusObjectPath> reply = manager.call("StartTransientUnit", unit, "fail", QVariant::fromValue(properties),
+-                                                   QVariant::fromValue(Auxiliaries{}));
++  QDBusReply<QDBusObjectPath> reply = managerCall(deadline, "StartTransientUnit",
++      {unit, "fail", QVariant::fromValue(properties), QVariant::fromValue(Auxiliaries{})});
+   if (!reply.isValid()) {
+     if (reply.error().type() == QDBusError::NoReply || reply.error().type() == QDBusError::Timeout) {
+-      manager.call("StopUnit", unit, "replace");
++      managerCall(deadline, "StopUnit", {unit, "replace"});
+       return "Application startup timed out; outcome uncertain";
+     }
+-    return reply.error().message();
++    return "StartTransientUnit (ExecStartEx/no-env-expand): " + reply.error().message();
+   }
+   observer.job_path = reply.value().path();
+   observer.result = observer.results.value(observer.job_path);
+@@ -252,7 +239,7 @@
+   if (!observer.result.isEmpty() && observer.result != "done") {
+     return "Application startup job failed: " + observer.result;
+   }
+-  manager.call("StopUnit", unit, "replace");
++  managerCall(deadline, "StopUnit", {unit, "replace"});
+   return "Application startup timed out; outcome uncertain";
+ }
+ QString execute(ApplicationLaunchService::Backend backend, LauncherCommand command, const DesktopEntry* entry,
+@@ -269,7 +256,26 @@
+       return error;
+     }
+   }
+-  command.program = QStandardPaths::findExecutable(command.program);
++  if (backend == ApplicationLaunchService::Backend::Systemd &&
++      (!QDir::isAbsolutePath(command.program) || (entry && entry->terminal))) {
++    const auto reply = property(deadline, "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager", "Environment");
++    if (!reply.isValid()) return "Cannot read manager environment";
++    QProcessEnvironment session;
++    for (const auto& item : qdbus_cast<QStringList>(reply.value().variant())) {
++      auto pos = item.indexOf('=');
++      if (pos > 0) session.insert(item.left(pos), item.mid(pos + 1));
++    }
++    const auto paths = session.value("PATH").split(':', Qt::SkipEmptyParts);
++    command.program = executable(command.program, paths);
++    if (!command.program.isEmpty() && entry && entry->terminal) {
++      auto prefix = terminalPrefix(paths, session.value("TERMINAL"), command.program);
++      if (prefix.isEmpty()) return "Invalid or unavailable terminal";
++      command.arguments = prefix.mid(1) + QStringList{command.program} + command.arguments;
++      command.program = prefix.first();
++    }
++  } else {
++    command.program = QStandardPaths::findExecutable(command.program);
++  }
+   if (command.program.isEmpty()) {
+     return "Application executable was not found";
+   }
+@@ -347,13 +353,16 @@
+       return QString("Application startup timed out; outcome uncertain");
+     }
+     const auto* desktop = entry.desktop_file.isEmpty() ? nullptr : &entry;
+-    const auto capabilities = probe ? probe() : probeCapabilities(deadline);
++    // Native is explicit. Its first manager call also checks availability.
++    const auto capabilities = probe ? probe() : native ? Capabilities{} : probeCapabilities(deadline);
+     if (deadline.hasExpired()) {
+       return QString("Application startup timed out; outcome uncertain");
+     }
+-    const auto backend = native && capabilities.manager_available && capabilities.error.isEmpty()
+-                             ? Backend::Systemd : backendFor(capabilities);
+-    auto env = QProcessEnvironment::systemEnvironment();
++    if (native && probe && (!capabilities.manager_available || !capabilities.error.isEmpty()))
++      return QString("Native systemd manager unavailable");
++    const auto backend = native ? Backend::Systemd : backendFor(capabilities);
++    if (token.size() > 512 || startup.size() > 512) return QString("Activation context too long");
++    auto env = backend == Backend::Systemd ? QProcessEnvironment{} : QProcessEnvironment::systemEnvironment();
+     if (!token.isEmpty()) env.insert("XDG_ACTIVATION_TOKEN", token);
+     if (!startup.isEmpty()) env.insert("DESKTOP_STARTUP_ID", startup);
+     if (backend == Backend::Unavailable) {

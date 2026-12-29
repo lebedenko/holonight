@@ -1,0 +1,170 @@
+--- a/guest.py
++++ b/guest.py
+@@ -174,7 +174,7 @@
+                 + name
+                 + '.desktop"}'
+             )
+-    for index in [0, 4]:
++    for index in range(5):
+         rows.append(
+             '{id="app.a'
+             + str(index)
+@@ -207,12 +207,14 @@
+     return (catalog.read_text().splitlines() or [""])[-1].split()
+
+
+-def call(v, i=0, barrier=None, env=None):
++def call(v, i=0, barrier=None, env=None, action=None, custom=False):
+     args = [
+         "/opt/native" if v == "B" else "/opt/holonight-shortcut",
+         "dispatch",
+-        "app." + ("a" if v in "AB" else v.lower()) + str(i),
++        "custom.p0" if custom else "app." + ("a" if v in "AB" else v.lower()) + str(i),
+     ]
++    if action:
++        args.append(action)
+     if barrier:
+         barrier.wait()
+     start = time.monotonic_ns()
+@@ -234,9 +236,18 @@
+         return [row.split() for row in f.read().splitlines()]
+
+
+-def close(names):
+-    for name in names:
+-        output("wlrctl", "toplevel", "close", "app_id:" + name)
++def close(names, measured=None):
++    if measured is None:
++        for name in names:
++            output("wlrctl", "toplevel", "close", "app_id:" + name)
++    else:
++        # wlrctl can abort enumerating several windows during teardown.
++        # Stop only the exact guest fixtures captured after this sample began.
++        starts = [(name, pid) for _, name, pid, event in measured if event == "started"]
++        assert sorted(name for name, _ in starts) == sorted(names)
++        for _, pid in starts:
++            assert Path(f"/proc/{pid}/exe").resolve() == Path("/opt/fixture")
++            os.kill(int(pid), 15)
+     until(
+         lambda: (
+             "ready" in state()
+@@ -258,20 +269,22 @@
+                 )
+             )
+     else:
+-        responses = [call(v)]
++        responses = [call(v, custom=kind == "custom")]
+     t = min(r["start"] for r in responses)
++    target = "TerminalTrial" if kind == "terminal" else "Trial0"
+     names = ["Trial" + str(i) for i in range(4 if kind == "distinct" else 1)]
++    if kind == "terminal": names = [target]
+     row = {"kind": kind, "batch": batch, "seq": seq, "v": v, "responses": responses}
+     try:
+-        if kind != "already":
++        if kind not in ("already", "custom"):
+             until(
+                 lambda: all(any(w.startswith(n + ":") for w in state()) for n in names)
+             )
+             if kind != "distinct":
+-                until(lambda: "Trial0:10" in state())
++                until(lambda: target + ":10" in state())
+                 until(
+                     lambda: any(
+-                        e[-1] == "active" and e[1] == "Trial0"
++                        e[-1] == "active" and e[1] == target
+                         for e in lines(events, fixture)
+                     )
+                 )
+@@ -280,20 +293,20 @@
+         obs = lines(catalog, offset)
+         ev = lines(events, fixture)
+         row.update(observations=obs, events=ev, phases=lines(phases, 0))
+-        if kind not in ("already", "distinct"):
+-            row["focus"] = next(int(r[0]) - t for r in obs if "Trial0:10" in r)
++        if kind not in ("already", "distinct", "custom"):
++            row["focus"] = next(int(r[0]) - t for r in obs if target + ":10" in r)
+             row["client"] = next(
+-                int(r[0]) - t for r in ev if r[1] == "Trial0" and r[-1] == "active"
++                int(r[0]) - t for r in ev if r[1] == target and r[-1] == "active"
+             )
+             row["appearance"] = next(
+-                int(r[0]) - t for r in obs if any(w.startswith("Trial0:") for w in r)
++                int(r[0]) - t for r in obs if any(w.startswith(target + ":") for w in r)
+             )
+     except Exception as exc:
+         record(**row, failure=str(exc))
+         raise
+     record(**row)
+-    if kind in ("new", "paired", "same", "distinct", "cold", "warm"):
+-        close(names)
++    if kind in ("new", "paired", "terminal", "same", "distinct", "cold", "warm"):
++        close(names, ev)
+     return responses
+
+
+@@ -332,15 +345,23 @@
+                     )
+                 measure(kind, "C", batch, seq)
+                 assert state()[2] == original[2] and "Trial0:10" in state()
+-    close(["Trial0", "Other"])
++    other.terminate()
++    until(lambda: not any(w.startswith("Other:") for w in state()))
++    close(["Trial0"])
+     other.wait(timeout=3)
+
+
++import qualification
+ if mode == "contracts":
+     import contracts
++    qualification.prepare(desktop)
+
+     contracts.prepare(desktop)
+     ctl("set-environment", "M13E_APP=manager")
++if mode in ("full", "diagnostic"):
++    desktop("TerminalTrial", "/opt/fixture TerminalTrial 120", "Terminal=true")
++    desktop("term", "/opt/term", "Categories=System;TerminalEmulator;")
++    qualification.associate("term")
+ configure()
+ start()
+ until(lambda: "ready" in state(), 10)
+@@ -350,9 +371,16 @@
+     time.sleep(2)
+     if mode == "contracts":
+         contracts.run(globals())
++    if mode == "stress":
++        for seq in range(60):
++            measure("distinct", "D", 0, seq)
+     if mode in ["smoke", "diagnostic", "full"]:
+         for v in "ABCD":
+             measure("warm", v)
++        if mode == "diagnostic":
++            for i in range(30):
++                for v in ("BD" if i % 2 == 0 else "DB"):
++                    measure("new", v, 1, i)
+         if mode == "full":
+             for kind in ("new", "paired"):
+                 for b, order in enumerate(["ABCD", "DCBA"], 1):
+@@ -364,8 +392,22 @@
+                             i % 30 if kind == "new" else i // 4,
+                         )
+         reuse(30 if mode == "full" else 1)
+-        for v in "CD" if mode != "diagnostic" else "":
++        for v in "BD" if mode != "diagnostic" else "":
+             for kind in ["same", "distinct"]:
++                if kind == "same" and v == "B":
++                    continue
+                 for seq in range(10 if mode == "full" else 1):
+                     measure(kind, v, 0, seq)
++        if mode in ("full", "diagnostic"):
++            count = 30 if mode == "full" else 5
++            qualification.custom(profile, ["/usr/bin/true"])
++            for b, order in enumerate(("AB", "BA"), 1):
++                for v in order:
++                    for i in range(count):
++                        measure("custom", v, b, i)
++            configure(["TerminalTrial"] + targets[1:])
++            for b, order in enumerate(("BD", "DB"), 1):
++                for v in order:
++                    for i in range(count):
++                        measure("terminal", v, b, i)
+ print("DONE")

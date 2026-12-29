@@ -1,0 +1,31 @@
+--- a/contracts.py
++++ b/contracts.py
+@@ -10,6 +10,7 @@
+ from pathlib import Path
+
+ from verify import gaps
++import qualification
+
+
+ def prepare(desktop):
+@@ -203,6 +204,7 @@
+         INVOCATION_ID="fake",
+         SYSTEMD_EXEC_PID="123",
+     )
++    qualification.run(g, env)
+     units = []
+     for v in "ABCD":
+         if v == "D":
+@@ -223,8 +225,11 @@
+                 else ["execution count"]
+             )
+             record(
+-                case=case, v=v, response=response, captures=captures, gaps=differences
++                case=case, v=v, response=response, captures=captures, historical=differences,
++                approved=qualification.approved(differences, captures)
+             )
++            if v in "BD":
++                assert response["status"] == 0 and not qualification.approved(differences, captures)
+             for event in captures:
+                 unit = (
+                     Path(f"/proc/{event['pid']}/cgroup")

@@ -1,0 +1,102 @@
+--- a/tests/test_application_launch_integration.cpp
++++ b/tests/test_application_launch_integration.cpp
+@@ -41,6 +41,7 @@
+  public:
+   QString name;
+   QHash<QString, QVariant> properties;
++  bool unsupported{false};
+   bool reject{false};
+   bool targetActive{true};
+   bool withholdResult{false};
+@@ -84,6 +85,10 @@
+         properties.insert(key, value.variant());
+       }
+       argument.endArray();
++      if (unsupported) {
++        bus.send(message.createErrorReply("org.freedesktop.DBus.Error.InvalidArgs", "Unknown execution flag"));
++        return true;
++      }
+       if (reject) {
+         bus.send(message.createErrorReply("org.freedesktop.systemd1.AccessDenied", "Rejected test unit"));
+         return true;
+@@ -156,20 +161,21 @@
+   EXPECT_EQ(manager.properties.value("StandardOutput").toString(), "journal");
+   EXPECT_EQ(qdbus_cast<QStringList>(manager.properties.value("PartOf")), QStringList{"graphical-session.target"});
+   EXPECT_EQ(qdbus_cast<QStringList>(manager.properties.value("After")), QStringList{"graphical-session.target"});
+-  const auto exec = qvariant_cast<QDBusArgument>(manager.properties.value("ExecStart"));
++  const auto exec = qvariant_cast<QDBusArgument>(manager.properties.value("ExecStartEx"));
+   QString executable;
+   QStringList argv;
+-  bool ignore = true;
++  QStringList flags;
+   exec.beginArray();
+   exec.beginStructure();
+-  exec >> executable >> argv >> ignore;
++  exec >> executable >> argv >> flags;
+   exec.endStructure();
+   exec.endArray();
+   EXPECT_EQ(executable, "/usr/bin/true");
+   EXPECT_EQ(argv, (QStringList{"/usr/bin/true", "argument with spaces", "--literal=$HOME"}));
+-  EXPECT_FALSE(ignore);
++  EXPECT_EQ(flags, QStringList{"no-env-expand"});
+   const auto environment = qdbus_cast<QStringList>(manager.properties.value("Environment"));
+-  EXPECT_TRUE(environment.contains("HOLONIGHT_LAUNCH_PRIVATE_BUS=1"));
++  EXPECT_TRUE(environment.isEmpty());
++  EXPECT_TRUE(qdbus_cast<QStringList>(manager.properties.value("UnsetEnvironment")).contains("DESKTOP_STARTUP_ID"));
+   for (const auto& item : environment) {
+     EXPECT_FALSE(item.startsWith("INVOCATION_ID="));
+     EXPECT_FALSE(item.startsWith("NOTIFY_SOCKET="));
+@@ -281,3 +287,53 @@
+   else
+     qputenv("XDG_CONFIG_HOME", saved);
+ }
++
++TEST_F(ApplicationLaunchPrivateBus, NativeRefusesUnsupportedFlagsAndUnavailableManager) {
++  manager.unsupported = true;
++  QObject context;
++  for (bool available : {true, false}) {
++    ApplicationLaunchService launcher(nullptr, {}, [available] {
++      return ApplicationLaunchService::Capabilities{.manager_available = available};
++    });
++    launcher.native = true;
++    QStringList results;
++    launcher.launch({.program = "/usr/bin/true"}, &context,
++                    [&](const QString&, const QString& error) { results << error; });
++    ASSERT_TRUE(QTest::qWaitFor([&] { return !results.isEmpty(); }, 3000));
++    EXPECT_EQ(results.size(), 1);
++    EXPECT_TRUE(results.first().contains(available ? "Unknown execution flag" : "unavailable"));
++    EXPECT_EQ(manager.starts, 1);
++  }
++}
++
++TEST_F(ApplicationLaunchPrivateBus, DesktopActionAndInvalidFields) {
++  ApplicationLaunchService launcher;
++  launcher.native = true;
++  QObject context;
++  DesktopEntry entry{.name = "Name %k", .exec = "/usr/bin/false",
++                     .desktop_file = "/tmp/with spaces.desktop",
++                     .actions = {{.name = "Test", .exec = R"(/usr/bin/true %c %k %i %% %U %d %D %n %N %v %m "" "a b")",
++                                  .id = "test"}}};
++  auto submit = [&](QString action) {
++    QStringList results;
++    launcher.launchDesktop(entry, action, &context, [&](const QString&, const QString& error) { results << error; });
++    EXPECT_TRUE(QTest::qWaitFor([&] { return !results.isEmpty(); }, 3000));
++    return results.value(0);
++  };
++  EXPECT_TRUE(submit("test").isEmpty());
++  const auto exec = qvariant_cast<QDBusArgument>(manager.properties.value("ExecStartEx"));
++  QString program;
++  QStringList argv, flags;
++  exec.beginArray();
++  exec.beginStructure();
++  exec >> program >> argv >> flags;
++  exec.endStructure();
++  exec.endArray();
++  EXPECT_EQ(argv, (QStringList{"/usr/bin/true", entry.name, entry.desktop_file, "%", "", "a b"}));
++  EXPECT_FALSE(submit("missing").isEmpty());
++  for (auto invalid : {"%Z", "%", "x%F", "%f %u", "a%i", R"("broken)", R"("%k")"}) {
++    entry.exec = QString("/usr/bin/true ") + invalid;
++    EXPECT_FALSE(submit({}).isEmpty());
++  }
++  EXPECT_EQ(manager.starts, 1);
++}
