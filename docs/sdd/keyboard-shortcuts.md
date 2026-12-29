@@ -210,3 +210,42 @@ Shell used 3.50% of one core managed, 1.79% unmanaged and 3.67% after
 restoration. Attribution remains open. A separate 60-second trace found
 no periodic shortcut file access or helper launches in settled Settings.
 PA-15 remains pending on Hyprland, Sway and stock labwc.
+
+#### M13f opt-in application activation
+
+The [guest comparison](ecosystem-performance.md#m13f-application-activation-experiment)
+supports further development for individually selected desktop actions.
+Direct dispatch remains the default. A warm native Shell path reached
+38.30 and 37.16 ms standalone p95, compared with 70.67 and 67.18 ms
+directly. Confirmed reuse stayed below 50 ms in both passes. No production
+profile, CLI, Settings control or agent interface changes in this experiment.
+
+The [prototype](../../tests/fixtures/m13f/) uses a fixture-only mapping.
+The helper validates the current binding before sending its ID and two
+bounded activation strings. A separate experimental object under
+`org.holonight.Shell` independently reads the profile and resolves the
+desktop file. Callers cannot select a program, environment map or window
+handle. ShellApplication owns the service independently of QML.
+
+Require a connected catalog, a completed foreign-toplevel enumeration
+fence and committed window states. Prefer exact desktop ID, then exact
+StartupWMClass, then an explicit fixture alias. Reject collisions.
+Prefer the most recently activated window within a match level, keeping
+catalog order for ties. Leave a focused window alone. Validate operations
+and identity again for restore and activation. Leave placement to the
+compositor. Failure must never launch a replacement.
+
+AlreadyFocused and FocusAccepted distinguish a no-op from an accepted
+command. LaunchAccepted acknowledges execution only. Pending means an
+earlier request holds the desktop identity. Reserve before submission and
+clear on a matching inventory update, definitive failure or the 15-second
+deadline. Unavailable, Ambiguous, Failed and Timeout end the request.
+Never replay an uncertain result. Reservations disappear on Shell restart.
+An explicit second request before a surviving window appears can therefore
+launch twice. Window reuse cannot enforce process uniqueness.
+
+Keep adoption gated on the M13e failures and a defined per-request
+environment contract. Forwarding a generic caller environment would
+undermine the bounded interface. Verify cold readiness, stale desktop
+cache handling and compositor-specific placement and presentation before
+offering an opt-in setting. PA-15 remains open.

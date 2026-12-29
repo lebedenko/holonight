@@ -311,6 +311,179 @@ Repeat functional and timing gates on the corrected implementation before
 a separate adoption decision. PA-15 remains open through installation and
 independent physical acceptance.
 
+### M13f application activation experiment
+
+**Keep direct dispatch for ordinary actions. Pursue opt-in Shell activation
+and prioritize native systemd development, with adoption blocked.** The
+Shell reused windows and coordinated simultaneous shortcuts. Native
+systemd through the Shell was the only path below 50 ms p95 in all four
+warm batches. Correctness takes precedence over those timings. The native
+path still loses desktop fields and mediation changes the environment
+contract. Keep UWSM session preparation, compositor startup and logout.
+PA-15 remains open.
+
+On 2026-12-29 the [guest harness](../../tests/fixtures/m13f/) used the
+pinned Shell 4170c155 and system services e0c1d6e7, native Release,
+Qt 6.12.1, Linux 7.3.11, systemd 263, UWSM 0.28.0 and labwc 0.20.3.
+Each offline KVM boot had four host vCPUs, 2 GiB, read-only /usr, a fresh
+root, private user manager and bus, headless 1280 × 720 at scale 1 with
+pixman, software Qt Quick and a full Shell. The M13e daemon evidence
+stands. No daemon variant was rerun.
+
+A and B dispatch from the helper. C and D use the Shell. A and C use
+`uwsm app`, B and D use the M13e native graphical service. Each new launch
+had its own mapped Qt fixture. Its 120 ms delay exercises pending state.
+Timing starts just before helper creation and ends after acknowledged
+exit. Appearance comes from the first matching catalog update. The runner
+waited for fixture and compositor focus and closed the window before
+continuing. Each cell below contains 30 successes and zero failures.
+Times are median / nearest-rank p95 / maximum in ms.
+
+| Series | Path | Helper | >50 / >100 | Appearance |
+| --- | --- | ---: | ---: | ---: |
+| new 1 | A | 176.53 / 217.36 / 222.07 | 30 / 30 | 312.91 / 361.42 / 362.97 |
+| new 1 | B | 60.75 / 70.67 / 72.79 | 28 / 0 | 200.21 / 212.81 / 213.99 |
+| new 1 | C | 164.67 / 200.94 / 204.93 | 30 / 30 | 303.16 / 341.09 / 353.9 |
+| new 1 | D | 32.39 / 38.3 / 43.89 | 0 / 0 | 171.54 / 179.91 / 186.43 |
+| new 2 | A | 176.92 / 211.05 / 212.27 | 30 / 30 | 315.23 / 350.96 / 352.28 |
+| new 2 | B | 58.28 / 67.18 / 67.47 | 30 / 0 | 196.1 / 205.53 / 208.36 |
+| new 2 | C | 171.48 / 209.49 / 234.73 | 30 / 30 | 312.25 / 350.67 / 372.34 |
+| new 2 | D | 32.94 / 37.16 / 44.55 | 0 / 0 | 172.43 / 176.89 / 186.58 |
+| paired 1 | A | 186.16 / 245.7 / 253.51 | 30 / 30 | 324.8 / 387.55 / 397.32 |
+| paired 1 | B | 59.94 / 72.19 / 76.93 | 30 / 0 | 198.75 / 220.76 / 222.46 |
+| paired 1 | C | 160.68 / 208.19 / 226.91 | 30 / 30 | 300.46 / 352.24 / 376.2 |
+| paired 1 | D | 34.0 / 37.78 / 40.98 | 0 / 0 | 173.08 / 178.56 / 190.77 |
+| paired 2 | A | 203.4 / 232.65 / 235.01 | 30 / 30 | 345.84 / 378.83 / 379.33 |
+| paired 2 | B | 65.97 / 74.45 / 76.13 | 28 / 0 | 206.76 / 218.29 / 222.28 |
+| paired 2 | C | 170.43 / 219.32 / 223.48 | 30 / 30 | 311.07 / 360.68 / 364.77 |
+| paired 2 | D | 34.26 / 46.65 / 48.66 | 0 / 0 | 174.86 / 191.27 / 193.37 |
+
+Interleaved groups ran ABCD then DCBA. Positive values are median
+within-round percentage gains with 95% intervals from 5,000 paired
+bootstrap draws, seed 13. A second calculation using sorted middle values
+and explicit resampling reproduced the results. All three comparisons
+exceeded 5% with positive intervals in both orders in this guest.
+
+| Change | ABCD | DCBA |
+| --- | ---: | ---: |
+| A to C | 13.17 [6.87, 19.13] | 17.35 [9.14, 21.24] |
+| B to D | 44.58 [40.65, 47.76] | 46.40 [41.07, 51.62] |
+| C to D | 78.79 [77.78, 80.76] | 79.81 [78.20, 81.41] |
+
+The common reuse path executed no backend. Each batch had 30 successes
+and no failures. Confirmation required the target active and unminimized
+in labwc and an independent fixture activation event. Workspace tests
+also verified return to the original workspace. An already active window
+needed no transition. Confirmation may precede helper exit. These events
+approximate visible results. They cannot measure physical presentation.
+
+| Case | Helper | >20 | Catalog focus | Client focus |
+| --- | ---: | ---: | ---: | ---: |
+| existing 1 | 9.15 / 22.01 / 28.25 | 2 | 7.61 / 18.67 / 24.96 | 7.64 / 18.76 / 24.94 |
+| existing 2 | 12.28 / 15.27 / 16.24 | 0 | 9.03 / 11.8 / 13.02 | 9.05 / 12.14 / 13.03 |
+| minimized 1 | 12.23 / 17.46 / 18.12 | 0 | 9.04 / 14.22 / 14.64 | 9.06 / 14.2 / 14.57 |
+| minimized 2 | 13.62 / 15.59 / 16.11 | 0 | 10.46 / 12.34 / 12.78 | 10.26 / 12.46 / 12.71 |
+| workspace 1 | 9.53 / 12.35 / 12.95 | 0 | 8.19 / 9.79 / 10.68 | 8.04 / 9.67 / 9.92 |
+| workspace 2 | 11.43 / 16.04 / 17.97 | 0 | 9.21 / 13.04 / 14.8 | 9.2 / 12.7 / 14.67 |
+| already 1 | 9.94 / 12.47 / 12.88 | 0 | — | — |
+| already 2 | 12.69 / 15.85 / 17.33 | 0 | — | — |
+
+One ordinary focus batch missed the 20 ms acknowledgement target. No
+confirmed focus exceeded 50 ms. For each backend, ten overlapping groups
+of four same-app requests produced ten starts and thirty Pending replies.
+Twenty groups across both backends produced zero duplicates. Each of
+twenty four-app groups produced four independent acceptances and four
+matching fixture starts. All 160 responses succeeded.
+
+| Burst | Helper | >20 / >50 / >100 |
+| --- | ---: | ---: |
+| Same C | 17.09 / 230.23 / 254.56 | 11 / 10 / 10 |
+| Same D | 16.67 / 30.90 / 42.77 | 10 / 0 / 0 |
+| Distinct C | 144.84 / 154.94 / 156.09 | 40 / 40 / 40 |
+| Distinct D | 29.52 / 35.19 / 36.25 | 40 / 0 / 0 |
+
+Five independent first requests per backend ran after the first ready
+catalog in fresh sessions. C took 246.36 / 266.09 / 266.09 ms, all five
+over 100 ms. D took 45.86 / 49.85 / 49.85 ms, none over 50 ms. All ten
+succeeded. This excludes time waiting for the Shell to become ready.
+The first enumeration fence and per-handle commits matter because labwc
+can advertise listing before windows arrive. The experimental plugin
+exposes readiness through the snapshot diagnostic. Production would need
+an explicit capability and protection against stale launcher cache entries.
+
+Separate instrumented probes measured helper profile validation at
+0.154–0.206 ms on new launches. Direct post-validation desktop resolution
+and preparation took 63.222 / 29.521 ms for A / B. For C / D the request
+leg took 0.490 / 0.351 ms, Shell profile and inventory resolution
+0.237 / 0.144 ms and return leg 0.101 / 0.069 ms. Submission through
+backend acknowledgement took 170.385 / 21.254 / 173.136 / 16.015 ms in
+A–D order. Matching and command submission across reuse probes took
+0.006–0.021 ms. These individual observations include instrumentation
+cost and suggest a benefit from avoiding a fresh application scan. Separate
+single /usr/bin/true desktop diagnostics took 197.04 / 57.53 / 134.12 /
+33.50 ms. Neither series enters the primary comparison.
+
+#### Correctness and cost
+
+The [activation design](keyboard-shortcuts.md#m13f-opt-in-application-activation)
+keeps application execution in the existing launch worker. Two concurrent
+mixed-success groups returned the failure only to the intended third
+caller. The private manager rejected a job then withheld a result. The
+Shell remained responsive to a duplicate, reported Pending and returned
+Timeout for the original without replay. A windowless launch remained
+pending until expiry. A delayed client survived Shell replacement and
+appeared exactly once. A new request before that window appears can race
+because a restart loses reservations. No process-level singleton guarantee
+is implied.
+
+The guest verified native and XWayland identities, explicit alias,
+unmatched class, collision, missing app, disabled and removed bindings,
+unavailable Shell, recent-window selection and ordinary dispatch with
+the Shell stopped. Synthetic snapshots exercised incomplete enumeration,
+disconnect, reconnect, stale restore handles, unsupported operations,
+another output and rejection. The single headless display cannot establish
+physical multi-monitor behavior.
+
+The M13e verifier reported the following differences for both ordinary
+and terminal desktop entries. All eight children preserved the working
+directory and terminal policy, had clean service controls, survived
+Shell replacement and stopped on managed logout.
+
+- A and C lost both activation variables and the caller override.
+- B and D omitted the name, file and icon expansions. Both preserved
+  the activation variables. D additionally lost the caller override
+  that B passed. This mediation difference follows from the restricted
+  protocol. Define an explicit allowlist before considering adoption.
+- M13e literal argument and daemon failures remain open. No backend
+  correction was attempted.
+
+Two isolated guests ran side by side for three settled 60-second samples
+each with scheduler statistics enabled and the catalog observer disabled.
+These are descriptive measurements from one boot per configuration.
+
+| Shell | CPU seconds | Final RSS MiB | Thread wakeups | Session bus monitor lines |
+| --- | --- | --- | --- | --- |
+| Pinned | 0.09 / 0.09 / 0.10 | 102.78 each | 690 / 681 / 671 | 25 / 46 / 4 |
+| Experimental | 0.09 / 0.08 / 0.09 | 104.82 each | 660 / 661 / 651 | 25 / 46 / 4 |
+
+The observed RSS difference was +2.04 MiB. Wakeups sum scheduler counters
+for surviving Shell threads. Bus counts cover the session, including
+monitor overhead. Guest process totals varied from 131 to 134. The
+service adds no resident process or periodic timer. It listens to catalog
+changes and arms one-shot deadlines only for pending launches.
+
+Reproduce with the [fixture instructions](../../tests/fixtures/m13f/README.md).
+Ignored build/m13f holds full.jsonl, coldC0–4 and coldD0–4 JSONL,
+phases.jsonl, compatibility.jsonl, control2.jsonl, activation2.jsonl,
+variant manifests and report-final. The full capture SHA-256 is
+`ae6d3e00320f9209e658e616e1c96d2cf09772cf162c5925d7c00a7d1da361da`.
+Earlier setup failures remain in separate logs, including a headless
+XWayland crash before disabling guest GLX and a wlrctl abort during
+diagnostic burst cleanup. The final phase run excludes concurrent groups
+because their overlapping markers cannot identify individual phases.
+All primary bursts completed. No live installation or physical acceptance
+was performed.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.

@@ -124,6 +124,16 @@ M27 retains final ecosystem-wide optimization and regression acceptance.
 | M19 Snapping | Place stacking windows at edges, corners and configured regions by keyboard or pointer across monitors. |
 | M20 Pinned overlays | Pin a window, choose placement and monitor, remember geometry, hide temporarily and restore prior properties on unpinning. Define fullscreen behavior. Offer click-through only with a reliable recovery shortcut. |
 
+#### Proposed follow-up to M18 — Application activation
+
+Evaluate production opt-in launch-or-focus for desktop shortcuts after
+the [M13f experiment](keyboard-shortcuts.md#m13f-opt-in-application-activation).
+Share exact identity, readiness, window selection and pending launch
+coordination with launcher and dock actions. Keep M18 placement rules
+separate from focus. Let M21 and M22 own hide, reveal, geometry and
+workspace policy. Require corrected launch contracts and physical
+acceptance on all four sessions before adoption.
+
 ### Advanced workflows
 
 | Milestone | Outcome |
