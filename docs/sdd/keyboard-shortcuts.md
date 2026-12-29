@@ -87,7 +87,7 @@ three independent requirements.
 | --- | --- | --- |
 | Functional · PA-01 through PA-14 | Passed on all four sessions on 2026-12-28. | M13a can start. |
 | Visual · M13c | Local Settings review · 2026-12-28 | See [Settings evidence](#m13c-settings-evidence). Physical session checks remain separate. |
-| Performance · PA-15 | Desktop dispatch retested. PA-15 open. | Repeat live CPU measurements and complete [M13d acceptance](ecosystem-performance.md#pa-15-status-and-handoff) across sessions. |
+| Performance · PA-15 | Desktop idle CPU retest passed. PA-15 open. | Complete [M13d acceptance](ecosystem-performance.md#pa-15-status-and-handoff) across sessions. |
 
 #### M13c Settings evidence
 
@@ -172,8 +172,13 @@ configuration retained their baseline checksums.
 
 On 2026-12-29 the [staged helper](ecosystem-performance.md#desktop-findings)
 passed standalone Desktop dispatch at 97.74 and 96.86 ms p95. Interleaved
-controls still exceeded 100 ms. The private Shell measurements cannot
-resolve the live CPU failure.
+controls still exceeded 100 ms. The [physical Desktop retest](ecosystem-performance.md#physical-desktop-retest)
+on the updated installation measured Shell at 1.798% managed, 1.943%
+unmanaged and 1.997% restored. Neither difference exceeded 0.5 points.
+The profile and runtime configuration returned to their original checksums.
+Shell RSS plateaued after discrete increases. Retained memory across
+transitions remains unexplained. Separate watches found no periodic profile
+access or helper opens. Installed dispatch retesting is separate.
 
 Desktop PA-15 failed on 2026-12-27. With live user service activation,
 dispatch of `/usr/bin/true` took 117.54 ms at p95 and 117.89 ms on repeat

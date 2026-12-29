@@ -13,6 +13,7 @@ import re
 import subprocess as sp
 import tempfile
 import time
+import tomllib
 from pathlib import Path
 from statistics import median
 
@@ -185,28 +186,68 @@ def dispatch(helper, output, diagnostic, candidate, acceptance):
                 break
 
 
+def idle_config(compositor):
+    config = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config")
+    files = [
+        "holonight/shortcuts.toml",
+        "holonight/config.toml",
+        "holonight/appearance.toml",
+        "holonight/keyboard.ini",
+        "labwc/rc.xml",
+    ]
+    data = {name: (config / name).read_bytes() for name in files if (config / name).is_file()}
+    argv = Path(f"/proc/{compositor}/cmdline").read_bytes().decode().split("\0")
+    if Path(argv[0]).name == "labwc" and "--config" in argv:
+        data["runtime/rc.xml"] = Path(argv[argv.index("--config") + 1]).read_bytes()
+    profile = tomllib.loads(data[files[0]].decode())
+    return {
+        "enabled": profile.pop("enabled"),
+        "profile_without_enabled": hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest(),
+        "checksums": {name: hashlib.sha256(content).hexdigest() for name, content in data.items()},
+    }
+
+
 def idle(args, output):
     # Use the existing sampler to retain its PID identity checks, thread and DRM deltas.
     import runpy
 
     sampler = runpy.run_path("scripts/profile-shell.py")
-    pids = [args.shell, args.compositor]
-    meta = inventory([f"/proc/{pid}/exe" for pid in pids])
+    pids = {"shell": args.shell, "compositor": args.compositor}
+    if args.settings is not None:
+        pids["settings"] = args.settings
+    identities = {}
+    for key, pid in pids.items():
+        process = sampler["stat"](Path("/proc") / str(pid))
+        if not process:
+            raise RuntimeError(f"{key} unavailable")
+        identities[key] = process["start_ticks"]
+    meta = inventory([f"/proc/{pid}/exe" for pid in pids.values()])
     meta.update(
         display=display(),
         state=args.state,
+        pids=pids,
+        start_ticks=identities,
         settle=args.settle,
-        executables=[os.readlink(f"/proc/{pid}/exe") for pid in pids],
+        executables=[os.readlink(f"/proc/{pid}/exe") for pid in pids.values()],
     )
+    if args.settings is not None:
+        meta["config"] = idle_config(args.compositor)
+        if args.state != "diagnostic" and meta["config"]["enabled"] != (args.state != "unmanaged"):
+            raise RuntimeError("unexpected shortcut management state")
     output.write(json.dumps(meta) + "\n")
     time.sleep(args.settle)
     samples = []
 
     def save(row):
         if row["type"] == "sample":
-            for key in ("shell", "compositor"):
+            if args.settings is not None:
+                row["settings"] = sampler["process"](args.settings)
+                row["settings_delta"] = sampler["deltas"](
+                    row["settings"], samples[-1]["settings"] if samples else None
+                )
+            for key in pids:
                 process = row[key]
-                if not process:
+                if not process or process["start_ticks"] != identities[key]:
                     raise RuntimeError(f"{key} unavailable")
                 path = Path("/proc") / str(process["pid"])
                 process["rss_kib"] = (
@@ -225,10 +266,12 @@ def idle(args, output):
 
     if not sampler["capture"](save, lambda: args.shell, args.compositor, args.duration, 10):
         raise RuntimeError("incomplete capture")
-    for key in ("shell", "compositor"):
+    if args.settings is not None:
+        if idle_config(args.compositor) != meta["config"] or display() != meta["display"]:
+            raise RuntimeError("configuration or display changed during observation")
+        output.write(json.dumps({"type": "verified"}) + "\n")
+    for key in pids:
         first, last = samples[0][key], samples[-1][key]
-        if any(not sampler["same_process"](first, row[key]) for row in samples):
-            raise RuntimeError("process changed")
         ticks = sum(last[k] - first[k] for k in sampler["CPU_FIELDS"])
         duration = samples[-1]["elapsed_seconds"] - samples[0]["elapsed_seconds"]
         print(
@@ -238,6 +281,96 @@ def idle(args, output):
             "RSS delta KiB",
             last["rss_kib"] - first["rss_kib"],
         )
+
+
+def idle_run(path, state):
+    with path.open() as stream:
+        meta, timing, *rows = map(json.loads, stream)
+    if (
+        meta["state"] != state
+        or meta["settle"] != 60
+        or set(meta["pids"]) != {"shell", "settings", "compositor"}
+        or meta["config"]["enabled"] is not (state != "unmanaged")
+        or timing["duration_seconds"] != 600
+        or timing["interval_seconds"] != 10
+        or len(rows) != 63
+        or rows[-2].get("reason") != "duration_elapsed"
+        or rows[-1].get("type") != "verified"
+    ):
+        raise ValueError(f"incomplete or incorrect idle run: {path}")
+    samples = rows[:-2]
+    for i, row in enumerate(samples):
+        if row["type"] != "sample" or not abs(row["elapsed_seconds"] - i * 10) < 1:
+            raise ValueError(f"missed sample: {path}")
+        for key, pid in meta["pids"].items():
+            if row[key]["pid"] != pid or row[key]["start_ticks"] != meta["start_ticks"][key]:
+                raise ValueError(f"process changed: {key}")
+    return meta, timing["clock_ticks_per_second"], samples
+
+
+def idle_window(samples, key, hz):
+    first, last = samples[0][key], samples[-1][key]
+    elapsed = samples[-1]["elapsed_seconds"] - samples[0]["elapsed_seconds"]
+    ticks = sum(last[field] - first[field] for field in ("user_ticks", "system_ticks"))
+    deltas = [row[key + "_delta"] for row in samples[1:]]
+    threads = {}
+    for tid, thread in (last["threads"] or {}).items():
+        old = (first["threads"] or {}).get(tid)
+        if old and old["start_ticks"] == thread["start_ticks"]:
+            threads[tid] = {
+                "name": thread["name"],
+                "ticks": sum(thread[field] - old[field] for field in ("user_ticks", "system_ticks")),
+                **{
+                    field: thread[field] - old[field] if None not in (thread[field], old[field]) else None
+                    for field in ("voluntary_ctxt_switches", "nonvoluntary_ctxt_switches")
+                },
+            }
+    engines = {}
+    for client, counters in (deltas[0]["drm_engine_ns"] or {}).items():
+        for engine in counters:
+            values = [(d["drm_engine_ns"] or {}).get(client, {}).get(engine) for d in deltas]
+            if None not in values:
+                engines.setdefault(client, {})[engine] = sum(values)
+    return {
+        "core_pct": 100 * ticks / hz / elapsed,
+        "rss_delta_kib": last["rss_kib"] - first["rss_kib"],
+        "pss_delta_kib": (last["pss_bytes"] - first["pss_bytes"]) / 1024
+        if None not in (last["pss_bytes"], first["pss_bytes"])
+        else None,
+        "persistent_threads": threads,
+        "drm_engine_ns": engines or None,
+    }
+
+
+def idle_report(paths):
+    runs = [
+        idle_run(path, state) for path, state in zip(paths, ("managed", "unmanaged", "restored"), strict=True)
+    ]
+    baseline = runs[0][0]
+    for meta, _, _ in runs:
+        for field in ("pids", "start_ticks", "sha256", "display", "environment", "power"):
+            if meta[field] != baseline[field]:
+                raise ValueError(f"changed {field}")
+        if meta["config"]["profile_without_enabled"] != baseline["config"]["profile_without_enabled"]:
+            raise ValueError("shortcut profile changed")
+        for name in baseline["config"]["checksums"].keys() | meta["config"]["checksums"].keys():
+            if meta["state"] == "unmanaged" and name in ("holonight/shortcuts.toml", "runtime/rc.xml"):
+                continue
+            if meta["config"]["checksums"].get(name) != baseline["config"]["checksums"].get(name):
+                raise ValueError(f"configuration mismatch: {name}")
+    for key in baseline["pids"]:
+        for minute in [*range(1, 11), None]:
+            window = slice((minute - 1) * 6, minute * 6 + 1) if minute else slice(None)
+            phases = {meta["state"]: idle_window(samples[window], key, hz) for meta, hz, samples in runs}
+            yield {
+                "process": key,
+                "minute": minute,
+                **phases,
+                "delta_vs_unmanaged_pp": {
+                    state: phases[state]["core_pct"] - phases["unmanaged"]["core_pct"]
+                    for state in ("managed", "restored")
+                },
+            }
 
 
 def frame_budgets(intervals, hz):
@@ -309,8 +442,11 @@ def main():
     sample.add_argument("state", choices=["managed", "unmanaged", "restored", "diagnostic"])
     sample.add_argument("shell", type=int)
     sample.add_argument("compositor", type=int)
+    sample.add_argument("--settings", type=int)
     sample.add_argument("--settle", type=float, default=60)
     sample.add_argument("--duration", type=float, default=600)
+    report = commands.add_parser("idle-report")
+    report.add_argument("runs", type=Path, nargs=3, help="managed, unmanaged and restored JSONL files")
     info = commands.add_parser("inventory")
     info.add_argument("programs", nargs="+")
     summary = commands.add_parser("settings-report")
@@ -331,6 +467,11 @@ def main():
             dispatch(args.helper.resolve(), output, args.diagnostic, args.candidate, args.acceptance)
         elif args.command == "idle":
             idle(args, output)
+        elif args.command == "idle-report":
+            for row in idle_report(args.runs):
+                output.write(json.dumps(row) + "\n")
+                if row["minute"] is None:
+                    print(row["process"], "delta vs unmanaged (pp)", row["delta_vs_unmanaged_pp"])
         elif args.command == "settings-report":
             for row in settings_summary(args.directory):
                 output.write(json.dumps(row) + "\n")

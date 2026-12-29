@@ -155,7 +155,7 @@ python3 "$isolated" python3 scripts/m13d-shell.py "$b/candidate" managed --diagn
 for state in managed unmanaged restored; do
   python3 "$isolated" python3 scripts/m13d-shell.py "$b/candidate" "$state" || exit 1
 done
-python3 scripts/m13d.py idle managed "$shell_pid" "$compositor_pid"
+python3 scripts/m13d.py idle managed "$shell_pid" "$compositor_pid" --settings "$settings_pid"
 ```
 
 Use a fresh private session per state to stay below the isolated runner's
@@ -172,6 +172,17 @@ differences above 0.5 points of one logical core or continuing RSS growth
 above 5 MiB. Check PSS, DRM engine deltas and per-thread CPU. Missing
 scheduler wakeup counters are null. Context switches are a separate metric.
 
+For the physical comparison leave Settings on Shortcuts with empty search
+and no pending edits. Keep the same processes through both saves. Pass the
+three printed JSONL paths in observation order to
+`python3 scripts/m13d.py idle-report "$managed" "$unmanaged" "$restored"`.
+Each process gets ten one-minute rows and a full-run row (`minute` is null).
+Positive differences mean higher CPU than unmanaged. Thread counters cover
+threads present at both endpoints. GPU deltas require continuous engine
+counters. The sampler checks configuration and output at each run boundary.
+The report checks process identities, binaries, display, power and profile,
+including byte-for-byte restoration of the recorded configuration.
+
 A passive 60-second live diagnostic of the installed Shell measured 4.08%
 of one core, compositor 5.70%, unchanged Shell RSS. Main thread, busiest
 render thread and D-Bus used 98, 66 and 30 CPU ticks respectively. Scheduler
@@ -180,6 +191,49 @@ wakeups were unavailable. This sample cannot isolate management. The
 uses file and directory events with single-shot debounce. It retries while
 the adapter is busy. No change to icon monitoring or subscriptions was
 justified.
+
+### Physical Desktop retest
+
+On 2026-12-29 the updated installation **did not reproduce the sustained CPU penalty**.
+The tester confirmed Shortcuts readiness and controlled both saves. All
+three captures contain 61 snapshots after settling. The same Shell, Settings
+and labwc processes ran throughout (executable SHA-256 prefixes
+`cc0c927e9f73`, `01bdb7de486e`, `82e32a4911ca`). Qt 6.12.1, HoloNight
+platform theme, AC, powersave, i915 render counters, eDP-1 at 2560 × 1600,
+240.001 Hz, scale 1.25, adaptive sync off. Only the profile and runtime
+rc.xml checksums changed in B. The parsed profile differed only in
+`enabled`. All six checksums matched A before and after C.
+
+| Process | A / B / C core % | A / B / C RSS Δ KiB | A / B / C PSS Δ KiB | A / B / C GPU render ms |
+| --- | --- | --- | --- | --- |
+| Shell | 1.798 / 1.943 / 1.997 | +14280 / +3164 / +2284 | +17032 / +3164 / +2284 | 2.4 / 181.5 / 263.6 |
+| Settings | 0.047 / 0.085 / 0.075 | −4068 / −168 / +64 | −1316 / −168 / +64 | 0 / 3.3 / 3.7 |
+| labwc | 6.007 / 6.087 / 6.093 | 0 / 0 / 0 | 0 / 0 / 0 | 18473 / 18689 / 18777 |
+
+Shell differed from B by −0.145 and +0.053 percentage points. Median
+one-minute CPU was 1.800 / 1.800 / 1.817%. Totals retain short rendering
+bursts in B (570–580 s) and C (500–520 s). Shell reached 3.25% and 3.78%
+in those minutes and returned to baseline. Settings and labwc also showed
+activity. The source of these bursts is unknown. Shell main-thread ticks
+were 463 / 476 / 483 and D-Bus ticks 328 / 331 / 329 at 100 Hz.
+Persistent Shell threads recorded 227952 / 235664 / 239194 voluntary and
+1172 / 1170 / 1220 involuntary switches. No sustained difference crossed
+0.5 points. No application change or candidate benchmark was warranted.
+
+Shell RSS rose 13.9 MiB in A, mostly anonymous memory by cgroup counters,
+then held at 510832 KiB for the final four minutes. It started B at
+550576 KiB and C at 556280 KiB. B was flat for nine minutes and C varied
+by only 4 KiB in the first eight. Both later steps coincided with rendering.
+There was no continuing idle growth above 5 MiB. The higher retained
+footprint across unsampled transitions remains unexplained. These runs
+cannot establish long-term memory stability or attribute the steps to saves.
+
+Separate `inotifywait` watches on the saved profile and installed shortcut
+helper found no periodic access. B was quiet for 60 seconds. After C,
+three profile open/read pairs occurred in one second, followed by 60
+quiet seconds and an independent 120-second watch with no events. No
+helper opens were observed. These watches cannot identify the reader
+or detect metadata-only checks.
 
 ### Ten-minute observations
 
@@ -504,7 +558,7 @@ as stock Sway session acceptance.
 
 | Physical session | Dispatch | Idle and memory | Settings, feedback and background activity |
 | --- | --- | --- | --- |
-| HoloNight Desktop | Staged UWSM standalone passed, interleaved over target | Earlier live regression unresolved | Historical PA-15 startup, search, feedback and Settings polling passed before redesign. Repeat required. |
+| HoloNight Desktop | Staged UWSM standalone passed, interleaved over target | Live CPU retest passed. RSS plateaued after steps. | Repeat startup, search and feedback after redesign. |
 | Hyprland | Pending | Pending | Pending |
 | Sway | Pending | Pending | Pending |
 | Stock labwc | Pending | Pending | Pending |
@@ -519,7 +573,7 @@ helper creation separately from timings. Require no settled periodic
 shortcut polling, no sustained CPU penalty, stable memory and two successful
 30-launch p95 results strictly below 100 ms.
 
-M13d retains the pending session evidence and PA-15 failures. M27 owns
+M13d retains the pending session evidence and historical PA-15 failures. M27 owns
 broader cross-device frame pacing, multi-monitor GPU composition, launcher
 indexing and icon costs, list tuning beyond confirmed candidates, image
 transport and cache policy, Screenshot export optimization and long-term

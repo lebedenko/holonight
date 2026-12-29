@@ -1,9 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.m13d import compare, frame_budgets, p95, read_cycles, settings_summary
+from scripts.m13d import (
+    compare,
+    frame_budgets,
+    idle_report,
+    p95,
+    read_cycles,
+    settings_summary,
+)
 
 
 class Measurements(unittest.TestCase):
@@ -53,3 +61,67 @@ class Measurements(unittest.TestCase):
         for pairs in ([(1, 2)] * 5, [(0, 1)] * 6, [(1, float("nan"))] * 6):
             with self.assertRaises(ValueError):
                 compare(pairs)
+
+
+class IdleReport(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        self.paths = [Path(home.name) / state for state in ("managed", "unmanaged", "restored")]
+        for path in self.paths:
+            self.write_run(path)
+
+    def write_run(self, path, changed=False, truncated=False, replaced=False):
+        enabled = path.name != "unmanaged"
+        pids = {"shell": 1, "compositor": 2, "settings": 3}
+        meta = {
+            "state": path.name,
+            "settle": 60,
+            "pids": pids,
+            "start_ticks": dict.fromkeys(pids, 10),
+            "config": {
+                "enabled": enabled,
+                "profile_without_enabled": "same",
+                "checksums": {"holonight/shortcuts.toml": str(enabled), "runtime/rc.xml": str(changed)},
+            },
+            "sha256": {},
+            "display": "test",
+            "environment": {},
+            "power": {},
+        }
+        timing = {"duration_seconds": 600, "interval_seconds": 10, "clock_ticks_per_second": 100}
+        rows = [meta, timing]
+        for i in range(61):
+            row = {"type": "sample", "elapsed_seconds": 10 * i}
+            for key, pid in pids.items():
+                thread = {
+                    "start_ticks": 11 if replaced and i == 10 else 10,
+                    "name": key,
+                    "user_ticks": i * (20 if enabled else 10),
+                    "system_ticks": 0,
+                    "voluntary_ctxt_switches": i,
+                    "nonvoluntary_ctxt_switches": None,
+                }
+                row[key] = dict(thread, pid=pid, threads={"1": thread}, rss_kib=i, pss_bytes=None)
+                row[key + "_delta"] = {"drm_engine_ns": {"gpu": {"render": 7}}}
+            rows.append(row)
+        rows.extend([{"reason": "duration_elapsed"}, {"type": "verified"}])
+        path.write_text("\n".join(map(json.dumps, rows[:-1] if truncated else rows)))
+
+    def test_minutes_and_totals(self):
+        rows = list(idle_report(self.paths))
+        self.assertEqual(len(rows), 33)
+        self.assertEqual(rows[0]["minute"], 1)
+        self.assertEqual(rows[0]["managed"]["drm_engine_ns"]["gpu"]["render"], 42)
+        self.assertEqual(rows[9]["managed"]["persistent_threads"]["1"]["voluntary_ctxt_switches"], 6)
+        self.assertEqual(rows[-1]["process"], "settings")
+        self.assertIsNone(rows[-1]["minute"])
+        self.assertEqual(rows[-1]["managed"]["rss_delta_kib"], 60)
+        self.assertIsNone(rows[-1]["managed"]["pss_delta_kib"])
+        self.assertEqual(rows[-1]["delta_vs_unmanaged_pp"], {"managed": 1, "restored": 1})
+
+    def test_rejects_incomparable_runs(self):
+        for issue in ("changed", "truncated", "replaced"):
+            with self.subTest(issue=issue), self.assertRaises(ValueError):
+                self.write_run(self.paths[-1], **{issue: True})
+                list(idle_report(self.paths))
