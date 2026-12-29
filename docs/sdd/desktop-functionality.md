@@ -43,7 +43,7 @@ support differs within a feature.
 | M13a Fractional scaling | [Desktop decoration rendering](../../holonight-wm/docs/fractional-decorations.md) | Implemented · physical mixed DPI pending |
 | [M13b Screenshot capture](screenshot-capture.md) | Cursor control, optional server frames and Desktop Active Window | Complete · 2026-12-28 |
 | M13c Settings redesign | Shortcuts page and dialogs | Local UI acceptance passed · physical retest pending |
-| M13d Qt integration and performance | Reassess applications after shared Qt improvements | When provider changes are available |
+| [M13d Qt integration and performance](ecosystem-performance.md) | Measure applications against merged Qt | In progress, PA-15 open |
 
 #### M13 acceptance and sequencing
 
@@ -89,7 +89,8 @@ separately from dispatch and Qt performance measurements.
 
 #### M13d — Ecosystem performance
 
-Follow the [holonight-qt performance roadmap](../../holonight-qt/docs/performance-roadmap.md).
+Use the [M13d procedures and results](ecosystem-performance.md) with the completed
+[holonight-qt performance roadmap](../../holonight-qt/docs/performance-roadmap.md).
 Report provider benchmarks separately from application measurements.
 Collect available baselines before integration and repeat the same workloads
 on the same machine afterwards. Record executable revisions, rendering

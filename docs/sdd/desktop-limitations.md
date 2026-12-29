@@ -51,9 +51,9 @@ the entire profile because assignments and replacement approvals can span
 actions. Keeping the draft can overwrite unrelated external edits on the
 next save. Review all groups before choosing.
 
-Desktop failed PA-15. Live dispatch p95 reached 117.54 ms and 117.89 ms
-against a target below 100 ms. Investigate the dispatch path independently
-of Qt integration. Shell CPU was 3.50% of one core managed, 1.79% unmanaged
+Desktop PA-15 remains open. The [staged dispatch retest](ecosystem-performance.md#desktop-findings)
+passed two standalone runs below 100 ms p95 but exceeded the target with
+interleaved controls. Live Shell CPU was 3.50% of one core managed, 1.79% unmanaged
 and 3.67% after restoration. Both increases exceeded 0.5 percentage points
 with the same Settings window. Attribution remains unresolved. Repeat the
 comparison after relevant changes. Settings startup, filtering, recording,

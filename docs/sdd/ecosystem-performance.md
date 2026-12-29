@@ -1,0 +1,526 @@
+# M13d · Ecosystem performance and Qt integration
+
+**Open.** This is application evidence for [Phase II](desktop-functionality.md#m13d--ecosystem-performance).
+Keep [provider benchmarks](../../holonight-qt/docs/performance-roadmap.md)
+separate. M13 also needs functional and visual acceptance.
+
+## Measurement contract
+
+Use Bash for the examples. Use a native Release build, installed host packages and a fresh staging prefix.
+The umbrella at `e6766f4` pins Qt `9e030da`, Shell `9ff9c77`, Settings
+`b6d6506`, Files `6a9f835`, Viewer `2f2bdd2`, Screenshot `8cd0e29` and
+Desktop `28b6e9c`. The host used Qt 6.12.1, AC power and the powersave governor.
+Desktop reported 2560 × 1600, 1.25 scale and 240.001 Hz. Do not equate
+installed application hashes with checkout revisions. In particular, the
+installed Shell hash began `3a6f5894` and the staged baseline `d89daee7`.
+
+Run from the umbrella root. Keep private raw samples under ignored
+`build/m13d`. Record the printed file paths per experiment. The inventory
+includes checkout revisions, program and resolved library SHA-256 hashes,
+installed Qt style and QML modules, environment overrides, kernel, power,
+governors and load. An unset rendering override does not identify a GPU.
+Record the actual renderer and output separately for live runs.
+
+```sh
+b=build/m13d
+mkdir -p "$b"
+cmake -S holonight-shell -B "$b/shell" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$PWD/$b/stage" -DBUILD_TESTS=ON
+cmake --build "$b/shell"
+cmake --install "$b/shell"
+python3 scripts/m13d.py inventory "$b/stage/bin/holonight-shell" "$b/stage/bin/holonight-shortcut"
+python3 -m unittest discover -s tests -p test_m13d.py
+```
+
+For comparison prepare Shell `9ff9c77` first in a separate disposable
+checkout, retain its prefix and install the changed build to `$b/candidate`
+using a separate build directory. The default helper path is the original
+`$b/stage/bin/holonight-shortcut`. Run the diagnostic rebuild with the
+corresponding sources and Ninja tree in place at `$b/shell`.
+Keep machine, display, appearance, windows, power and services fixed.
+Use at least six matched pairs in **each** order, median paired percentage
+gain and 5,000 paired bootstrap draws with a 95% interval. Require ≥5% in
+both passes, intervals above zero and no repeatable related regression >5%.
+Reject incomplete runs, failed assertions, skipped workloads and comparisons
+during builds. Retain 100-cycle lifecycle checks for any changed popup or
+delegate behavior. No popup or delegate change is included here.
+
+For continuous motion only, put successive positive intervals in ms in a
+file, one per line. Run `python3 scripts/m13d.py frames submitted 240 FILE`
+using the measured refresh rate. Use separate files for `callback`,
+`submitted` and `presented`. The latter requires physical presentation
+feedback on the same output. Report shares above one and two refresh
+periods with the Qt report's 1 ms allowance. Never infer presentation from
+a callback, mapping, CLI completion, headless compositor or Qt frame swap.
+The demo's 35 ms budget is specific to its 60 Hz workload.
+
+## Dispatch
+
+Use only in a tester-selected logged-in session. This benchmark deliberately requests
+live user service activation. It creates a private
+profile for `custom.perf`, starts the helper afresh and launches only
+`/usr/bin/true`. Check the selected manager before each pass. Time from
+before process creation to exit. Abort on nonzero status or timeout.
+Use nearest-rank p95 (29th of 30). A zero status confirms launch
+acknowledgement, not the exit status of a detached application.
+
+```sh
+python3 scripts/m13d-dispatch-probe.py
+python3 scripts/m13d.py dispatch --diagnostic --helper "$b/shell/dispatch-probe"
+python3 scripts/m13d.py dispatch --candidate "$b/candidate/bin/holonight-shortcut"
+python3 scripts/m13d.py dispatch --helper "$b/candidate/bin/holonight-shortcut"
+# Run independently twice per physical session.
+python3 scripts/m13d.py dispatch --acceptance --helper "$b/candidate/bin/holonight-shortcut"
+```
+
+The probe reuses native Ninja compiler and linker arguments in two copied
+translation units. Monotonic offsets capture entry, Qt readiness, profile
+validation, worker and bus startup, manager discovery, activation and
+completion. Subtract acknowledgement from total for shutdown. Exclude
+probe samples from latency statistics. Direct UWSM uses the identical
+`app -t service --` arguments. The separate `systemd-run` Type=exec control
+measures service startup and CLI overhead. It cannot establish native
+helper performance in a session where UWSM owns launching.
+
+### Desktop findings
+
+The historical [PA-15 failure](keyboard-shortcuts.md#performance-evidence)
+was 117.54 and 117.89 ms. Both the freshly staged baseline and candidate used
+the installed Qt provider. No provider speedup is inferred from these runs.
+
+| Desktop dispatch, ms | Pass 1 median / p95 | Pass 2 median / p95 |
+| --- | ---: | ---: |
+| Original staged helper, initial screen | 105.94 / 121.65 | 108.32 / 123.21 |
+| Direct UWSM, initial screen | 78.74 / 88.44 | 75.78 / 85.55 |
+| Direct systemd CLI, initial screen | 27.22 / 32.55 | 24.73 / 29.41 |
+| Original staged helper, matched | 95.18 / 114.88 | 103.03 / 115.79 |
+| Relinked helper, matched | 87.56 / 107.49 | 91.12 / 105.92 |
+| Relinked helper, interleaved controls | 89.72 / 100.08 | 99.97 / 104.02 |
+| Direct UWSM, interleaved controls | 78.30 / 86.69 | 76.20 / 89.06 |
+| Direct systemd CLI, interleaved controls | 18.22 / 29.59 | 12.25 / 28.18 |
+
+Two independent helper-only launches of the acceptance runner then produced
+**85.08 / 97.74 ms** and **85.88 / 96.86 ms** median / p95. Both batches
+of 30 returned success throughout and pass the standalone dispatch target.
+These used the same staged executable from Shell `b33cd28` on Desktop.
+The subsequent Shell commits through `4170c15` only change tests.
+
+Each cell uses 30 successful invocations. The initial screen grouped
+commands by backend. Final controls interleaved them. Use the matched rows
+for attribution. The paired gain was **7.62% [0.04, 11.32]** then
+**11.55% [8.07, 16.72]**. Both passes clear the comparative gate. The
+interleaved results still cross 100 ms. The standalone result has little
+margin and does not establish a pass under concurrent service activity.
+
+The helper pulled unrelated services into the process via one aggregate
+meta-object file. Linker pruning alone left 99 of 100 loader entries.
+Compiling the launch and MIME meta-objects with their owners and enabling
+`--as-needed` only for the helper left 29 entries and reduced its size from
+5,775,968 to 638,112 bytes. The [launch contract](../../holonight-shell/docs/sdd/keyboard-shortcuts.md#helper-linkage)
+is unchanged. Twenty-two focused tests passed, covering launch backend
+selection, errors, arguments, service lifetime, MIME and shortcuts.
+
+Two separate diagnostic launches illustrate the phases in ms. They are
+individual observations and include instrumentation overhead.
+
+| Phase | Original | Relinked |
+| --- | ---: | ---: |
+| Spawn through entry | 16.58 | 3.36 |
+| Qt construction | 0.20 | 0.13 |
+| Read and validate | 0.14 | 0.09 |
+| Session bus | 0.80 | 0.71 |
+| Manager and capability query | 3.89 | 4.41 |
+| UWSM child | 71.21 | 67.35 |
+| Child exit through callback | 0.21 | 0.15 |
+| Callback through process exit | 1.75 | 1.58 |
+
+A build-only direct `ListUnitsByPatterns` call avoided dynamic manager
+introspection. Its p95 was 92.18 and 98.17 ms against 98.48 and 106.52 ms.
+The extra gain of 4.96% and 4.70% missed the predeclared threshold.
+Keep existing manager error handling. Neither substituting systemd for an
+active UWSM session nor starting a persistent application dispatcher is
+eligible. Further work needs a measured improvement while keeping managed
+launching, timeouts, failure reporting and fresh profile validation.
+
+## Shell idle and interaction
+
+Use the [Shell sampler](../shell-profiling.md) through the following commands.
+Build Desktop with `scripts/wm.sh build` first. The headless runner requires
+a disposable home and private bus, checks the effective binding in each
+state and leaves the physical session alone.
+
+```sh
+isolated=holonight-shell/scripts/run-isolated-test.py
+python3 "$isolated" python3 scripts/m13d-shell.py "$b/candidate" managed --diagnostic
+for state in managed unmanaged restored; do
+  python3 "$isolated" python3 scripts/m13d-shell.py "$b/candidate" "$state" || exit 1
+done
+python3 scripts/m13d.py idle managed "$shell_pid" "$compositor_pid"
+```
+
+Use a fresh private session per state to stay below the isolated runner's
+1,800-second timeout. The restored state repeats the original enabled
+fixture after the disabled observation. The diagnostic option also runs
+`inotifywait` against the disposable shortcut file. Compare its epoch
+timestamps to the sampler's first settled sample.
+
+The last command observes an already prepared session. Repeat with
+`unmanaged` and `restored` only after the tester changes state. Match visible
+windows, focus, popups, services and output configuration. Settle 60 seconds
+then sample every 10 seconds for 600 seconds. Investigate repeated CPU
+differences above 0.5 points of one logical core or continuing RSS growth
+above 5 MiB. Check PSS, DRM engine deltas and per-thread CPU. Missing
+scheduler wakeup counters are null. Context switches are a separate metric.
+
+A passive 60-second live diagnostic of the installed Shell measured 4.08%
+of one core, compositor 5.70%, unchanged Shell RSS. Main thread, busiest
+render thread and D-Bus used 98, 66 and 30 CPU ticks respectively. Scheduler
+wakeups were unavailable. This sample cannot isolate management. The
+[configuration watcher](../../holonight-shell/integrations/labwc/src/LabwcConfigWatcher.cpp)
+uses file and directory events with single-shot debounce. It retries while
+the adapter is busy. No change to icon monitoring or subscriptions was
+justified.
+
+### Ten-minute observations
+
+The staged Shell and compositor hashes were invariant across the three
+1280 × 720 software runs. Each includes 61 snapshots spanning 600 seconds
+after 60 seconds of settling. The isolated runner originally cut off the
+third pass at 410 s. Discard that partial file. Only its full replacement
+in a fresh disposable session is included below.
+
+| State | Shell core % | Compositor core % | Shell RSS change KiB | Main thread ticks |
+| --- | ---: | ---: | ---: | ---: |
+| Managed | 0.135 | 0.002 | +260 | 78 |
+| Unmanaged | 0.137 | 0.000 | +260 | 79 |
+| Restored | 0.133 | 0.000 | +268 | 77 |
+
+No management-specific regression appeared in this fixture. RSS rose
+about 40 KiB/min during the later minutes in **all three** states. This
+is below the 5 MiB investigation threshold but no plateau was demonstrated.
+D-Bus thread CPU deltas rounded to zero. The unavailable system bus produced
+133 failed `ListInhibitors` calls over the restored lifetime, consistent
+with the existing five-second [suspend inhibitor timer](../../holonight-shell/libs/holonight-services/src/SuspendInhibitorService.cpp).
+This is independent of shortcut management. There is no attribution of
+RSS growth to that timer. A separate file watch observed one startup
+open and read and no access in the 20 settled seconds.
+
+The verified shortcut in the disposable Desktop used Super+Ctrl+F12.
+Discard the first Super+A experiment because of a native maximize conflict.
+In separate short diagnostics (5 s settle, 20 s sample), staged Shell used
+0.15 / 0.10 / 0.10% managed, unmanaged and restored, with flat RSS.
+Bar and background counters were 10 and 1 at both 10 and 20 s. The test
+has no real system bus, PulseAudio, GPU composition or portal services.
+It cannot explain the historical 3.50 / 1.79 / 3.67% live split.
+Launcher toggle and sidebar open CLI acknowledgements ranged from 15.7 to
+33.2 ms. They do not time visibility. A separate diagnostic recorded RSS
+before and after ten pairs of launcher toggles, 600 ms apart. RSS went
+from 180,744 KiB to 230,892 after one pair, 238,708 after five and
+238,776 after ten. Most growth was during initial use. The last five
+pairs added 68 KiB. This does not identify ownership of the retained memory.
+
+### Shell interaction fixture
+
+Run against the compiled Shell QML and test services. The extra fixture
+creates 120 deterministic entries, opens and searches, sends 25 Down keys,
+checks that the viewport moved and verifies Return's target over ten opens.
+It measures Qt Test rendering waits and synthetic key injection. The fake
+service does not index desktop files. Use the installed icon data for
+functional reruns. The minimal isolated runs logged missing icon warnings.
+
+```sh
+for style in Holonight Fusion; do
+  for file in tests/fixtures/m13d/tst_Launcher.qml \
+    holonight-shell/tests/qml/tst_{LauncherInput,WindowManagement,ActiveWindow,AudioPopupRedesign,NetworkPopupPolish,Bluetooth,RightSidebarSharedControls}.qml; do
+    python3 "$isolated" env QT_QUICK_CONTROLS_STYLE="$style" QT_SCALE_FACTOR=1.25 \
+      QML_IMPORT_PATH=/usr/lib/qt6/qml "$b/shell/tests/test_holonight_compiled_controls" -input "$file"
+  done
+done
+```
+
+At 1.25×, median open / search / 25-key traversal including test delays was
+18 / 4 / 1,144 ms for Holonight and 17 / 6.5 / 1,129.5 ms for Fusion.
+Launcher input, window management, active window, audio, network and
+Bluetooth functional fixtures passed in both styles. The sidebar SVG test sampled logical (110, 24) in a device-pixel
+capture at 1.25×. It saw the background instead of the artwork. The test
+now uses Shell's existing device-aware capture of the icon itself. Both
+styles passed at 1, 1.25, 1.5 and 2×. No changes to selection, asynchronous
+updates, popup ownership or buffers.
+
+For individual interactions append `-o "$PWD/$b/$style-$filebase-$round.xml,xml"`
+and the following test selectors to the invocation for each corresponding
+QML file. Set `filebase` to the file name without its extension. Use both
+WindowManagement selectors together. Repeat six times, alternating style
+order. Read each successful TestFunction's Duration in ms. Values include
+setup, test waits, assertions and cleanup. They cannot measure input to
+physical presentation.
+
+| Selector | Holonight median | Fusion median |
+| --- | ---: | ---: |
+| `WindowManagement::test_keyboardSelectionAndActivationDismissal` | 15.23 | 14.93 |
+| `WindowManagement::test_groupChooserAndRightClickMenu` | 24.56 | 23.91 |
+| `AudioPopupRedesignQmlTests::test_device_sections_expand_and_collapse_independently` | 43.88 | 46.09 |
+| `NetworkPopupPolish::test_actions_use_shared_delegates_and_preserve_signals` | 26.96 | 27.01 |
+| `Bluetooth::test_initialFocusAndReopen` | 35.73 | 51.55 |
+| `ComponentInstantiationTests::test_sidebar_keeps_viewport_and_footer_fixed_through_navigation_and_reopen` | 675.40 | 635.16 |
+
+The final row uses `tst_component_instantiation.qml`. Six of twelve initial
+checks compared exact drawer geometry after a fuzzy comparison accepted a
+slide value near zero. Waiting for exactly zero retained the geometry
+assertions and passed all twelve repeats. QML lint passed with import
+warnings for Authentication and Presentation, including BarFrame.
+
+## Settings
+
+Use a fresh archive so unrelated Settings work stays outside the baseline.
+The preparation script modifies only the disposable fixture. Keep the
+original two style tests as independent checks. Run once with
+`--diagnostic` to count delegate creation, destruction, reuse and height
+changes. Height changes are a layout proxy. Rebuild without the flag
+before comparing latency. Both builds use the actual Shortcuts page.
+The runner disables import tracing and the associated origin regex for
+timing while retaining plugin checks and functional assertions.
+
+```sh
+revision=$(git rev-parse HEAD:holonight-settings)
+src="$b/settings-src-${revision:0:7}"
+mkdir "$src"
+git -C holonight-settings archive "$revision" | tar -xC "$src"
+cmake -S "$src" -B "$b/settings" -G Ninja -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build "$b/settings" --target settings_controls_acceptance
+ctest --test-dir "$b/settings" -R '^settings_controls_(default|environment)$'
+python3 scripts/m13d-settings.py --revision "$revision" --diagnostic
+cmake --build "$b/settings" --target settings_controls_acceptance
+measure_settings() {
+  M13D_VARIANT="$1" M13D_REPORT="$PWD/$2.csv" \
+    python3 "$src/tests/check_settings_startup.py" \
+    "$b/settings/apps/settings/settings_controls_acceptance" /usr/lib/qt6/qml default \
+    --acceptance --evidence-dir "$2" >"$2.log" 2>&1
+}
+if [[ ${revision:0:7} == 629c07d ]]; then export M13D_BUFFER=640; else unset M13D_BUFFER; fi
+for i in 0 1 2 3 4; do measure_settings "$i" "$b/diag$i" || tail "$b/diag$i.log"; done
+python3 scripts/m13d-settings.py --revision "$revision"
+cmake --build "$b/settings" --target settings_controls_acceptance
+mkdir "$b/rounds"
+for i in 0 1 2 3 4; do measure_settings "$i" "$b/rounds/1-$i" || tail "$b/rounds/1-$i.log"; done
+for i in 4 3 2 1 0; do measure_settings "$i" "$b/rounds/2-$i" || tail "$b/rounds/2-$i.log"; done
+python3 scripts/m13d.py settings-report "$b/rounds"
+M13D_RETENTION=1 measure_settings 0 "$b/retention"
+```
+
+### Initial redesign at b6d6506
+
+The umbrella advanced to Settings `629c07d` during the investigation.
+Use `revision=b6d6506` with a separate build and results directory for
+these original measurements. Each pass pairs six cycles by index within a fresh process per variant.
+Sum synchronous elapsed time through forced layout for broad search
+(`a`), wheel, six Page Downs, end positioning, Home, `launcher` and clear.
+Process CPU is recorded separately. Exclude waits. Results are a screen
+for candidates, with correlated cycles within each process. Do not
+interpret them as six independent process launches or presentation times.
+
+| Variant | Created / destroyed / reused | Median cycle ms, forward / reverse | Paired gain % and 95% interval, forward / reverse |
+| --- | ---: | ---: | --- |
+| V0 existing | 329 / 320 / 0 | 86.85 / 90.16 | reference |
+| V1 reuse | 214 / 200 / 113 | 73.75 / 71.81 | 16.51 [−9.63, 21.51] / 17.93 [1.08, 31.23] |
+| V2 640 logical pixels | 350 / 341 / 0 | 81.84 / 83.59 | 6.93 [2.95, 11.02] / 4.18 [−9.67, 8.38] |
+| V3 viewport | 341 / 332 / 0 | 90.66 / 87.25 | −1.04 [−34.37, 3.22] / −0.47 [−18.90, 19.78] |
+| V4 viewport and reuse | 217 / 200 / 127 | 73.03 / 68.16 | 16.43 [−4.37, 26.23] / 18.81 [8.30, 31.84] |
+
+V3 created fewer objects than V2 and had lower end-position CPU in
+diagnostics, so it supplied V4's buffer. Set `M13D_BUFFER=640` to test
+the other combination. All ten timed fixtures passed. No candidate cleared
+both gates. Keep V0. The unmodified default-style fixture and diagnostic V2
+also emitted an intermittent null width diagnostic at `ShortcutKeys.qml:41`.
+Fusion passed. Track it separately from timings.
+
+V0 maxima across the two passes were 30.73 ms for broad search and
+11.32 ms for launcher search. Page navigation took 224 / 221 ms, expansion
+19.30 / 19.66 ms, editor invocation 2.08 / 2.02 ms, recorder open
+0.86 / 0.81 ms, chooser readiness 0.81 / 0.81 ms and conflict comparison
+2.53 / 2.47 ms. These are fixture endpoints. A tester still needs to
+judge visible recording feedback. The harness checks alternative labels,
+keyboard focus, context menus, expansion restoration, theme changes and
+dialog actions.
+
+### Revised list at 629c07d
+
+Repeated both orders on the new pin. The 640-pixel buffer created fewer
+delegates than a viewport and used less CPU in the diagnostic screen, so
+V4 used 640. The counts below cover the six cycles through the final clear.
+The last count is height changes. Exclude runs with a failed functional
+check even when the CSV contains all six cycles.
+
+| Variant | Created / destroyed / reused / height changes | Median cycle ms, forward / reverse | Paired gain % and 95% interval, forward / reverse |
+| --- | ---: | ---: | --- |
+| V0 existing | 391 / 379 / 0 / 782 | 99.82 / 98.47 | reference |
+| V1 reuse | 58 / 24 / 396 / 323 | rejected | key label check failed twice |
+| V2 640 logical pixels | 408 / 396 / 0 / 816 | 105.03 / 100.63 | −5.32 [−29.46, 17.49] / −1.56 [−11.75, 17.98] |
+| V3 viewport | 444 / 432 / 0 / 888 | 123.06 / 124.82 | −17.85 [−34.66, −0.22] / −16.30 [−37.59, 9.55] |
+| V4 640 and reuse | 61 / 24 / 347 / 279 | rejected | key label check failed twice |
+
+Keep V0. V2 slowed broad search by 26–27% and V3 slowed Home by 39–42%.
+Recycling failed the unbroken Ctrl / Return keycap assertion with and
+without diagnostic counters. Investigate visibility, geometry and pooled
+item lookup before revisiting reuse. V0 passed default and Fusion.
+Maximum broad and launcher searches took 30.99 and 11.94 ms. Navigation
+took 242.80 / 242.21 ms, expansion 11.88 / 14.79 ms, editor invocation
+18.87 / 14.55 ms, recorder open 0.88 / 0.79 ms, chooser readiness
+0.83 / 0.90 ms and comparison 6.88 / 7.13 ms.
+
+In a separate V0 process, RSS at 0, 5, 10, 15 and 20 round trips from
+Shortcuts to About and back measured 223,532 / 225,564 / 226,844 /
+226,396 / 227,484 KiB. The last sample was 3,952 KiB above start.
+This short check cannot establish a long-term plateau.
+
+## Files, Viewer, Screenshot and Desktop
+
+Build the native component fixtures. The Wayland runner starts headless
+Sway in a private runtime, maps installed binaries by PID and polls the
+private compositor tree at 5 ms intervals plus IPC overhead. It never
+captures the user's screen. The first mapping per workload has a fresh
+application cache. Kernel and shared caches are not flushed. Six warm
+rounds reverse the order on alternate cycles. Mapping cannot establish
+that directory enumeration or an image decode finished.
+
+```sh
+for app in files viewer; do
+  cmake -S "holonight-$app" -B "$b/$app" -G Ninja -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$b/$app" --target "$app-smoke"
+done
+python3 "$isolated" python3 scripts/m13d-wayland.py
+```
+
+| 1920 × 1080, Pixman and software Qt Quick | First ms | Warm median ms |
+| --- | ---: | ---: |
+| Settings unmanaged | 167.71 | 180.22 |
+| Settings managed | 159.90 | 180.01 |
+| Files, 20 entries | 235.02 | 229.19 |
+| Files, 12,000 entries | 236.86 | 233.78 |
+| Viewer, 3840 × 2160 gradient | 178.60 | 163.01 |
+| Screenshot launcher | 140.15 | 111.78 |
+| Screenshot Screen through PNG file exit | 114.19 | 139.66 |
+
+These are installed-binary measurements. The final row includes startup,
+acquisition and export, with dimensions checked separately. The headless
+Settings difference was within 10%. It cannot qualify a physical session.
+
+### Storage and image work
+
+The Files Wayland fixture uses the existing viewport buffer and presses
+keys while real batches arrive. For 12,000 entries first rendered content
+was 99.88 ms, load 711 ms, maximum frame gap 36.62 ms, maximum input
+36.27 ms and watcher refresh 494 ms. It observed 14 frames, 18 keys
+and 1,784 logical pixels of movement. A concurrent build invalidated
+the initial 244 / 324 / 296 ms first-frame, gap and input readings.
+The clean repeat passed all three component limits.
+
+The [Files preview fixture](../../holonight-files/tests/preview_performance_test.cpp)
+and [Viewer workflow](../../holonight-viewer/tests/release_performance_test.cpp)
+require system MIME definitions and the installed Images sandbox. Keep
+the application bus private but pass the host runtime directory for
+transient systemd scopes. On this host Viewer needs the explicit managed
+runtime under `/usr` because the build default was `/usr/local`.
+Missing MIME data, an unreachable scope manager or a missing bundle
+invalidates the run. Do not substitute in-process codecs.
+
+```sh
+image_fixture() {
+  python3 "$isolated" env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" XDG_DATA_DIRS=/usr/share "$@"
+}
+files_fixture() {
+  image_fixture FILES_PREVIEW_PERFORMANCE=1 FILES_PERFORMANCE_FIXTURES="$PWD/$b/preview" \
+    "$b/files/tests/files-smoke" "--gtest_filter=$1" "--gtest_output=json:$b/$2.json"
+}
+files_fixture PreviewPerformance.GenerateFixtures generated
+files_fixture 'PreviewPerformance.CacheReuse:GridThumbnails.*' cache
+files_fixture 'PreviewIntegration.*:PreviewPerformance.ResizeQuickLook:PreviewPerformance.SelectionPressure' pressure
+image_fixture VIEWER_PERFORMANCE=1 "$b/viewer/tests/viewer-smoke" \
+  --image-runtime /usr/libexec/holonight-images/runtime \
+  '--gtest_filter=ReleasePerformance.LargeWorkflow:ReleasePerformance.RepeatedNavigation:ViewGeometry.AnchoredZoomAndPanConstraints' \
+  "--gtest_output=json:$b/viewer.json"
+```
+
+- Files median adequate-pixel notifications across six 24 MP fixtures
+  took 222.85 ms cold, 125.58 ms from disk and 0.18 ms in memory.
+  Disk and memory reuse added no full decode attempts. Quick Look resize,
+  grid thumbnails, replacement, navigation and pressure passed. Pressure
+  RSS stabilized at 118,992 KiB. Maximum GUI timer gap was 6.02 ms.
+- Viewer opened an 8000 × 4000 PNG in 386 ms, navigated in 385 ms,
+  copied in 567 ms and encoded the separate PNG sample in 545 ms.
+  Twenty warm selections took 580 ms. Three pressure cycles over twelve
+  images took 5,319 / 5,349 / 5,393 ms and each ended at 133,508 KiB RSS.
+  Maximum GUI timer gap was 11 ms. Anchored zoom and pan geometry passed.
+  These costs include sandbox and storage work. GUI timer gaps are
+  scheduling observations, not physical presentation.
+
+### Screenshot and Desktop fixtures
+
+Use the [Screenshot procedure](../../holonight-screenshot/docs/performance-v0.2.0.md)
+for frame-paced physical follow-up. Keep application and diagnostic
+binaries separate. The normal PNG output, region overlay and editor tests
+passed. The isolated diagnostic copy adds a deterministic 4K editor
+workload and times the existing area-selection fixture with mock acquisition.
+
+```sh
+mkdir "$b/screenshot-src"
+git -C holonight-screenshot archive HEAD | tar -xC "$b/screenshot-src"
+python3 scripts/m13d-screenshot.py
+cmake -S "$b/screenshot-src" -B "$b/probe-shot" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build "$b/probe-shot" --target editor-test region-overlay-test
+python3 "$isolated" "$b/probe-shot/tests/editor-test" measureHistory
+for i in {1..12}; do
+  python3 "$isolated" env QT_QUICK_CONTROLS_STYLE=Basic \
+    "$b/probe-shot/tests/region-overlay-test" selectionActions:return
+done
+python3 "$isolated" env WLR_BACKENDS=headless WLR_RENDERER=pixman BENCHMARK=1 \
+  python3 holonight-wm/t/decorations.py build/wm/labwc "$b/desktop"
+```
+
+Discarding two warmups left ten samples each. Median overlay readiness
+through the test's polling wait took 108.74 ms and the synthetic selection
+gesture took 2.72 ms. In the editor, drawing and editing a rectangle with
+40 width changes and undo/redo took 0.036 ms, rendering took 1.53 ms and
+PNG encoding to memory took 133.38 ms. Each decoded PNG matched the
+rendered image. These figures exclude storage and physical presentation.
+
+The [Desktop fractional decoration fixture](../../holonight-wm/docs/fractional-decorations.md)
+used two headless outputs at 1.25× and 320 pointer steps per operation.
+Movement used 0.16 CPU seconds in 3.47 seconds and resizing used 0.24
+in 3.54 seconds, including waits and capture overhead. Final geometry
+checks passed and RSS ended 8 KiB above start. This is a compositor
+baseline, separate from the shared Qt applications.
+
+## PA-15 status and handoff
+
+Keep physical login, shortcut management changes, service replacement and
+recovery under tester control. Do not restart the current Shell. For each
+real login record the session and inventory, run the native helper acceptance
+command twice independently, then capture managed, unmanaged and restored
+idle runs. Record the actual launcher backend, window and popup state,
+monitor, refresh, style, appearance, font and power conditions for each.
+Do not transfer results across compositors or treat a private Sway instance
+as stock Sway session acceptance.
+
+| Physical session | Dispatch | Idle and memory | Settings, feedback and background activity |
+| --- | --- | --- | --- |
+| HoloNight Desktop | Staged UWSM standalone passed, interleaved over target | Earlier live regression unresolved | Historical PA-15 startup, search, feedback and Settings polling passed before redesign. Repeat required. |
+| Hyprland | Pending | Pending | Pending |
+| Sway | Pending | Pending | Pending |
+| Stock labwc | Pending | Pending | Pending |
+
+For each session time first and warm Settings display from process spawn
+with a consistent endpoint, then compare like-for-like managed and unmanaged
+medians (≤10% overhead). Check search below 50 ms, immediate recorder
+feedback, keyboard and pointer traversal, assignment identity after scroll,
+focus restoration and repeated dialogs. Exercise default and Fusion, dark
+and light, fractional scaling and larger fonts. Observe file access and
+helper creation separately from timings. Require no settled periodic
+shortcut polling, no sustained CPU penalty, stable memory and two successful
+30-launch p95 results strictly below 100 ms.
+
+M13d retains the pending session evidence and PA-15 failures. M27 owns
+broader cross-device frame pacing, multi-monitor GPU composition, launcher
+indexing and icon costs, list tuning beyond confirmed candidates, image
+transport and cache policy, Screenshot export optimization and long-term
+regression tracking. Keep overall M13 open.
