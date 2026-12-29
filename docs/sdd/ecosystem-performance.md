@@ -484,6 +484,185 @@ because their overlapping markers cannot identify individual phases.
 All primary bursts completed. No live installation or physical acceptance
 was performed.
 
+### M13g native launch qualification
+
+The [disposable harness](../../tests/fixtures/m13g/) reuses M13f's pinned
+Release sources, installed dependencies, four-vCPU KVM guest and timing
+endpoints. A and B dispatch directly. C and D use the experimental Shell
+activation service. A and C retain UWSM execution. B and D share the
+[corrected native worker](keyboard-shortcuts.md#m13g-native-execution-contract).
+The build adds no resident process, persistent cache or periodic timer.
+M13f idle observations still apply as comparative evidence.
+
+#### Correctness and reliability
+
+The first prototype aborted in a Shell thread-pool worker during the ninth
+four-app D burst. Four helpers timed out. The guest journal recorded a
+malloc consistency failure in Qt D-Bus during a dynamic interface call.
+The stack shows where the allocator detected damage. Its origin remains
+unproven.
+The revised worker uses explicit D-Bus messages with the remaining deadline
+and skips the UWSM capability probe when native execution was requested.
+It fails closed on inaccessible session state or unsupported execution
+flags. The earlier run remains in `build/m13g/pilot/full.log` and
+`full.jsonl` and contributes no primary samples.
+
+The revised binaries passed 56 focused CTest checks, including a private
+manager suite and agent window binding. Two independent managed boots
+verified the original M13e literal vector, extra quotes and dollar forms,
+desktop actions in a directory with spaces, icon presence and absence,
+field rejection, working directories, changed terminal associations,
+custom execution flags, both fallback levels and recursive configuration.
+Each boot checked eight distinct unit cgroups and session dependencies.
+All eight remained active across Shell replacement and stopped at logout.
+Native Wayland, XWayland, delayed windows, expiry and mixed-result
+concurrent requests passed. A further 60 groups of four simultaneous D
+requests produced 240 matching starts. An earlier stress fixture stopped
+when wlrctl aborted during cleanup. Measured launches now terminate only
+verified fixture PIDs after recording the sample and await catalog removal.
+
+| Policy | Direct and mediated native | UWSM desktop baselines |
+| --- | --- | --- |
+| Manager environment with two bounded overrides | No observed gaps | Both activation fields missing |
+| Historical M13e caller override | Caller override absent | Caller override and both activation fields absent |
+
+In each boot both native paths ran four concurrent contexts covering
+neither activation field, each alone and both together. Manager PATH,
+locale, desktop and display survived conflicting caller values. No stale
+tokens, inherited service controls or crossed responses appeared.
+The wrapper fixtures verify argument forwarding. Interactive behavior
+in arbitrary terminal emulators remains untested.
+
+#### Timings
+
+Each row contains 30 successes and no failures. Times in ms are median /
+nearest-rank p95 / maximum. Helper time covers creation through acknowledged
+exit. Appearance is the first catalog match and includes the fixture's
+120 ms delay. Focus is compositor-confirmed. Current-window transitions
+also require the independent client event. Already-focused windows require
+no transition. These measurements do not establish physical presentation.
+
+| Experiment | Pass | Path | Helper | >20 / >50 / >100 | Appearance | Focus |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| new | 1 | A | 187.90 / 226.84 / 235.30 | 30 / 30 / 30 | 328.68 / 364.87 / 375.28 | 328.68 / 364.87 / 375.28 |
+| new | 1 | B | 65.06 / 81.61 / 83.09 | 30 / 29 / 0 | 204.66 / 223.58 / 223.74 | 204.66 / 223.58 / 223.74 |
+| new | 1 | C | 185.38 / 262.52 / 311.71 | 30 / 30 / 30 | 324.45 / 409.86 / 457.20 | 324.45 / 409.86 / 457.20 |
+| new | 1 | D | 43.43 / 66.42 / 66.58 | 30 / 10 / 0 | 185.56 / 213.36 / 222.06 | 185.56 / 213.36 / 222.06 |
+| new | 2 | A | 189.33 / 252.80 / 255.88 | 30 / 30 / 30 | 330.77 / 396.83 / 397.11 | 330.77 / 396.83 / 397.11 |
+| new | 2 | B | 84.96 / 107.91 / 111.52 | 30 / 30 / 4 | 227.36 / 253.16 / 254.37 | 227.36 / 253.16 / 254.37 |
+| new | 2 | C | 164.20 / 273.53 / 280.25 | 30 / 30 / 30 | 300.81 / 420.36 / 421.37 | 300.81 / 420.36 / 421.37 |
+| new | 2 | D | 50.78 / 77.35 / 80.47 | 30 / 16 / 0 | 193.93 / 239.09 / 246.38 | 193.93 / 239.09 / 246.38 |
+| paired | 1 | A | 193.83 / 232.69 / 238.04 | 30 / 30 / 30 | 332.30 / 375.94 / 382.77 | 332.30 / 375.94 / 382.77 |
+| paired | 1 | B | 61.36 / 89.20 / 112.92 | 30 / 28 / 1 | 200.94 / 232.74 / 255.91 | 200.94 / 232.74 / 255.91 |
+| paired | 1 | C | 187.70 / 229.70 / 257.02 | 30 / 30 / 30 | 328.18 / 372.84 / 416.98 | 328.18 / 372.84 / 416.98 |
+| paired | 1 | D | 46.07 / 59.30 / 70.95 | 30 / 8 / 0 | 188.42 / 213.63 / 215.36 | 188.42 / 213.63 / 215.36 |
+| paired | 2 | A | 193.05 / 233.44 / 280.15 | 30 / 30 / 30 | 332.07 / 373.39 / 428.27 | 332.07 / 373.39 / 428.27 |
+| paired | 2 | B | 66.03 / 94.51 / 108.10 | 30 / 30 / 1 | 205.22 / 235.23 / 252.49 | 205.22 / 235.23 / 252.49 |
+| paired | 2 | C | 187.67 / 213.14 / 250.43 | 30 / 30 / 30 | 329.34 / 358.67 / 391.75 | 329.34 / 358.67 / 391.75 |
+| paired | 2 | D | 41.50 / 60.23 / 67.28 | 30 / 9 / 0 | 182.59 / 205.82 / 214.65 | 182.59 / 205.82 / 214.65 |
+| custom | 1 | A | 148.50 / 262.41 / 292.26 | 30 / 30 / 30 | — | — |
+| custom | 1 | B | 32.00 / 37.79 / 38.17 | 30 / 0 / 0 | — | — |
+| custom | 2 | A | 157.84 / 182.54 / 197.64 | 30 / 30 / 30 | — | — |
+| custom | 2 | B | 33.82 / 46.56 / 49.33 | 30 / 0 / 0 | — | — |
+| terminal | 1 | B | 112.65 / 132.30 / 145.30 | 30 / 30 / 28 | 253.75 / 277.28 / 285.86 | 253.75 / 277.28 / 285.86 |
+| terminal | 1 | D | 99.69 / 192.05 / 195.96 | 30 / 30 / 14 | 241.95 / 349.29 / 354.99 | 241.95 / 349.29 / 354.99 |
+| terminal | 2 | B | 121.74 / 158.13 / 163.39 | 30 / 30 / 30 | 263.13 / 301.61 / 302.73 | 263.13 / 301.61 / 302.73 |
+| terminal | 2 | D | 100.70 / 129.30 / 171.69 | 30 / 30 / 16 | 242.43 / 273.93 / 314.65 | 242.43 / 273.93 / 314.65 |
+| existing | 1 | C | 8.38 / 23.16 / 24.11 | 2 / 0 / 0 | — | 7.11 / 19.79 / 20.59 |
+| existing | 2 | C | 8.08 / 10.74 / 10.76 | 0 / 0 / 0 | — | 6.90 / 8.02 / 8.03 |
+| minimized | 1 | C | 8.38 / 10.79 / 11.99 | 0 / 0 / 0 | — | 7.16 / 8.22 / 10.96 |
+| minimized | 2 | C | 7.46 / 11.22 / 12.47 | 0 / 0 / 0 | — | 6.39 / 8.10 / 9.19 |
+| workspace | 1 | C | 10.82 / 13.26 / 13.51 | 0 / 0 / 0 | — | 7.87 / 10.11 / 10.43 |
+| workspace | 2 | C | 8.10 / 12.54 / 12.77 | 0 / 0 / 0 | — | 6.96 / 9.43 / 9.98 |
+| already | 1 | C | 7.94 / 10.73 / 11.36 | 0 / 0 / 0 | — | — |
+| already | 2 | C | 9.43 / 12.34 / 14.54 | 0 / 0 / 0 | — | — |
+
+Paired gains use 30 matched rounds per order and 5,000 bootstrap draws
+with seed 13. Independent order statistics and explicit resampling agreed
+with the M13d implementation. Positive numbers favor the second path.
+Require a median gain of at least 5% and a lower bound above zero in
+both orders.
+
+| Change | ABCD gain % [95% interval] | DCBA gain % [95% interval] |
+| --- | ---: | ---: |
+| A to B | 67.41 [67.07, 67.97] | 66.98 [63.84, 68.90] |
+| C to D | 76.48 [72.44, 78.44] | 76.60 [73.54, 78.61] |
+| B to D | 28.27 [20.17, 36.64] | 34.89 [30.60, 38.26] |
+
+#### Adoption decision
+
+**Keep production dispatch unchanged.** All three paired comparisons
+cleared the relative benefit rule, but the absolute gates still matter.
+Direct native ordinary launch missed the required standalone threshold
+in pass two. Four of those 30 acknowledgements exceeded 100 ms. The
+Shell path passed the required threshold in all four warm ordinary groups
+and missed the preferred 50 ms threshold in each. Direct native custom
+commands met the preferred target in both passes.
+
+Existing-window acknowledgement missed 20 ms in pass one. Compositor
+focus remained within 50 ms in both passes, including restoration and
+workspace changes. Ten groups of four same-app requests gave ten starts
+and thirty Pending replies. Ten distinct groups per native path gave
+80 starts for 80 requests. No duplicates or response mismatches appeared
+in the completed matrix.
+
+| Concurrent path | Successful requests | Helper median / p95 / max | >20 / >50 / >100 |
+| --- | ---: | ---: | ---: |
+| B distinct | 40 | 48.94 / 59.65 / 61.22 | 40 / 14 / 0 |
+| D same | 40 | 16.16 / 41.57 / 47.95 | 13 / 0 / 0 |
+| D distinct | 40 | 28.17 / 36.27 / 37.08 | 40 / 0 / 0 |
+
+Both terminal paths missed 100 ms in both batches. The guest resolves the
+current association with xdg-mime and scans desktop files before executing
+a wrapper. The stand-in emulator forwards the arguments immediately. Real
+terminal startup can add more work. Keep the association freshness and
+argument contract when investigating this cost.
+
+Each path also ran first after Shell readiness on five independent boots.
+All ten succeeded. Direct helper time was 65.22 / 67.00 / 67.00 ms and
+appearance 220.47 / 223.04 / 223.04 ms. Mediated helper time was
+38.19 / 44.08 / 44.08 ms and appearance 196.86 / 207.92 / 207.92 ms.
+At five samples nearest-rank p95 equals the maximum.
+
+#### Regression investigation
+
+M13f ordinary p95 ranged from 67.18 to 74.45 ms for B and 37.16 to
+46.65 ms for D. M13g increased both ranges. A separate instrumented
+Release boot alternated 30 ordinary launches per native path and ran ten
+terminal launches per path. Preparation starts before helper creation
+and ends at submission. Backend time ends at the completion callback,
+including any event-loop delay. Exit includes the mediated reply where
+applicable. These are independent distributions in ms.
+
+| Path | Preparation | Backend | Exit |
+| --- | ---: | ---: | ---: |
+| B ordinary | 44.06 / 67.98 / 70.03 | 16.42 / 20.43 / 22.01 | 1.62 / 4.01 / 4.04 |
+| D ordinary | 16.28 / 20.60 / 21.69 | 24.22 / 34.72 / 38.76 | 4.05 / 4.70 / 4.71 |
+| B terminal | 39.99 / 53.62 / 53.62 | 68.20 / 70.63 / 70.63 | 1.67 / 1.80 / 1.80 |
+| D terminal | 15.88 / 25.24 / 25.24 | 86.94 / 108.67 / 108.67 | 1.59 / 1.70 / 1.70 |
+
+Direct desktop scanning between profile validation and submission took
+28.99 ms median and 50.60 ms p95. The Shell reused its model and covered
+the corresponding interval in 0.84 and 1.41 ms. Terminal resolution
+increased backend median by 51.78 ms directly and 62.72 ms through the
+Shell. One excluded diagnostic D warmup started the fixture after 38.97 ms
+but acknowledged only after 194.34 ms. Investigate callback delivery as
+well as desktop lookup. The M13f single phase samples and separate boots
+cannot isolate the causal cost of a specific change.
+
+Keep the shared native worker experimental. Before proposing M13h,
+isolate the earlier heap failure further, reduce direct and terminal
+latency without weakening request isolation or caching stale associations,
+and repeat the missed gates. Keep opt-in launch-or-focus separate.
+PA-15 remains open through production integration, authorized installation
+and independent physical acceptance on HoloNight Desktop, Hyprland, Sway
+and stock labwc.
+
+Ignored `build/m13g` holds contract1, contract2, regression, bursts,
+matrix, coldB0–4, coldD0–4 and phases JSONL, console logs, manifests,
+the report and an independent audit. The primary matrix SHA-256 is
+`31eda1c7bd0d4fdb0f8204d01f97b0a06b97973e24a985e4ff9e024b22548436`.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.

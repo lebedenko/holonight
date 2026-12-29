@@ -249,3 +249,51 @@ environment contract. Forwarding a generic caller environment would
 undermine the bounded interface. Verify cold readiness, stale desktop
 cache handling and compositor-specific placement and presentation before
 offering an opt-in setting. PA-15 remains open.
+
+#### M13g native execution contract
+
+The [M13g experiment](ecosystem-performance.md#m13g-native-launch-qualification)
+keeps the production shortcut profile, dedicated terminal action, agent
+interface and Settings unchanged. UWSM still prepares the environment,
+starts the compositor and owns session shutdown. The experiment changes
+only application submission in disposable builds.
+
+Direct and mediated native launches share one worker implementation.
+Each request snapshots the two bounded activation strings. The manager
+provides the application environment and executable search path.
+`XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID` are the only per-launch
+overrides, each limited to 512 Qt string units. Unset omitted fields on
+the transient unit so stale manager values cannot reappear. Exclude
+notification, socket activation and watchdog controls. Let systemd assign
+fresh invocation and execution identifiers. Never modify the Shell
+environment or accept a caller environment map.
+
+Send literal custom vectors through `ExecStartEx` with
+`no-env-expand`. For desktops, select the action before decoding Exec
+arguments. Expand the display name, desktop location, optional icon pair
+and literal percent exactly once. Drop deprecated fields and absent file
+or URL inputs. Reject unknown fields, ambiguous multi-argument placement
+and invalid quoting before submission. Keep the entry working directory.
+
+For `Terminal=true`, resolve the current terminal MIME association and
+scan desktop entries on each launch. Retain configured arguments and
+`X-TerminalArgExec`, defaulting to `-e`. If the association is unavailable,
+consult the manager's `TERMINAL`, then `lab-sensible-terminal` when unset.
+Reject malformed preferences and recursion. The compatibility script
+executes a set preference itself, so invoking it after a broken preference
+would repeat the error. No second submission is permitted.
+
+Use an exec-type transient service with cgroup lifetime in
+`app-graphical.slice`, collection on inactivity or failure, no restart,
+and After and PartOf dependencies on the active graphical session.
+Correlate JobRemoved by job path, complete once within the 15-second
+startup budget and never retry an uncertain outcome or downgrade execution
+flags. Acknowledgement does not imply a mapped window. The M13f readiness,
+selection and pending rules still govern experimental Shell activation.
+
+The completed experiment supports retaining this shared execution
+contract for further work. Keep the current production backend until
+direct launch and terminal timing meet their gates and the preliminary
+Shell allocator failure has stronger fault isolation. Treat launch-or-focus
+as a separate opt-in decision. The existing-window acknowledgement gate
+also remains open. No live installation or physical acceptance occurred.
