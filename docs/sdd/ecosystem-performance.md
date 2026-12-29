@@ -894,6 +894,154 @@ monitor coverage. Subsequent controls recorded monitor traffic separately
 and joined it by unique sender. No diagnostic samples contributed to
 Release qualification.
 
+### M13g.4 native launch variance and Shell dispatch stalls
+
+Keep the lightweight client experimental, defer M13h and keep PA-15 open.
+The native comparison is sensitive to systemd job duration. Separate
+traces confirmed that notification icon lookup can block Shell reception.
+Neither disposable Shell change fixed that stall. The historical allocator
+abort remains independently unresolved.
+
+#### Native launch diagnostics
+
+Nine independent local KVM boots used the M13g.3 4-vCPU, 2 GiB,
+read-only 9p environment. We checked the previous Release and diagnostic
+payloads against the M13g.3 hashes and kept its traced lightweight client.
+The diagnostic Shell and shortcut rebuild added timestamps around worker
+scheduling, manager queries, subscription, submission and callback delivery.
+Each boot started measuring at readiness, without additional warmup.
+
+Each cell gives the median B to D gain in percent, its 95% paired bootstrap
+interval and D losses in parentheses. Each order has 30 matched rounds.
+Original ran ABCD then DCBA. Alternating ran BD then DB in each round.
+Isolated ran 30 B then 30 D, followed by 30 D then 30 B, matching by
+index within each batch. Isolated pairs are farther apart in time.
+Independent resampling with seed 13 and 5,000 draws reproduced all 18
+intervals and the six prior Release intervals.
+
+| Boot | Forward | Reverse |
+| --- | ---: | ---: |
+| Original 1 | 24.05 [22.11, 30.95] (4) | 23.55 [20.83, 27.50] (3) |
+| Original 2 | 29.00 [20.97, 32.75] (1) | 29.60 [20.10, 35.12] (1) |
+| Original 3 | 31.95 [19.27, 39.90] (1) | 24.65 [15.04, 29.92] (6) |
+| Alternating 1 | 23.82 [18.05, 34.59] (7) | 25.92 [21.41, 33.00] (4) |
+| Alternating 2 | 24.04 [16.93, 35.33] (1) | 30.17 [22.28, 33.74] (2) |
+| Alternating 3 | 31.12 [19.57, 35.66] (4) | 24.16 [19.30, 29.59] (2) |
+| Isolated 1 | 25.05 [13.38, 33.19] (2) | 43.18 [38.12, 47.54] (0) |
+| Isolated 2 | 19.93 [4.81, 28.48] (8) | 2.57 [−3.30, 17.62] (13) |
+| Isolated 3 | 35.68 [29.81, 40.80] (3) | 38.46 [31.06, 47.57] (0) |
+
+D lost 31 of 270 pairs in each direction. Forward and reverse losses
+were 6 / 10 in the original order, 12 / 8 alternating and 13 / 13 isolated.
+D's median acknowledgement ranged from 25.04 to 25.84 ms grouped by
+preceding path. The isolated reverse miss shows that neither A nor C
+is necessary. The three boots per comparison do not establish the absence
+of order effects or explain individual historical samples.
+
+| Diagnostic phase in ms | B median / p95 | D median / p95 |
+| --- | ---: | ---: |
+| Invocation to main | 7.37 / 11.22 | 2.35 / 3.49 |
+| Client profile read and validation | 0.14 / 0.22 | 0.14 / 0.20 |
+| Desktop resolution to launch request¹ | 0.13 / 0.19 | 0.05 / 0.08 |
+| Queue to worker start | 0.09 / 0.20 | 0.02 / 0.06 |
+| Subscribe to submission | 0.09 / 0.16 | 0.06 / 0.11 |
+| StartTransientUnit call | 1.61 / 2.52 | 1.70 / 2.55 |
+| Submission reply to observed job completion | 18.37 / 26.70 | 17.34 / 26.92 |
+| Worker return to callback | 0.03 / 0.08 | 0.03 / 0.09 |
+| Client shutdown marker to caller return | 3.60 / 4.38 | 1.30 / 1.60 |
+| Full acknowledgement | 35.38 / 51.67 | 25.21 / 36.54 |
+
+¹ B spans environment capture to launch. D spans Shell profile check
+to resolved identity. The table shows selected intervals over all 540
+requests per path.
+
+In 59 of 62 losses D's additional job wait exceeded its entire deficit.
+Two more deficits of 18.01 and 11.68 ms included 17.04 and 11.63 ms
+of extra job wait plus 1.43 and 1.48 ms of extra submission time.
+The remaining D response took 221.69 ms, including 197.45 ms between
+worker return and callback. Its boot lacked event tracing, so its
+specific cause remains unknown. Every sample counts.
+
+An independent alternating boot matched 120 transient units by name.
+The monitor's JobNew to JobRemoved interval tracked the worker's
+post-submission wait with Pearson correlations of 0.9996 for B and
+0.9999 for D. The p95 difference from monitored removal to worker
+observation was 0.11 / 0.09 ms. Either observer can run first. This
+locates the variance in the job lifetime, which includes process startup
+and scheduling. The underlying reason for differing job durations
+remains open.
+
+#### Shell dispatch
+
+Nine further boots joined Activate monitor records by sender to Qt event
+delivery, main-thread scheduler switches and syscall traces. Normal runs
+covered all four reuse states in CD or DC order. Sustained already-focused
+runs increased overlap with timers. Each batch retained 30 requests.
+Stack sampling adds overhead. These timings identify overlapping operations
+and cannot establish the duration or cause of a historical stall.
+
+In the first DC run a 148.66 ms single-shot timer spent 122.56 ms in
+3,741 filesystem metadata checks. No activation overlapped that long
+wait. Two subsequent runs sampled filesystem call stacks and caught both
+notification transitions blocking requests. Times below are in ms from
+client submission, with the full enclosing event duration shown separately.
+
+| Run and request | Monitor | Shell reception | Enclosing timer | Main-thread CPU |
+| --- | ---: | ---: | ---: | ---: |
+| CD, C workspace 2/5 | 0.10 | 272.45 | 282.35 | 79.37 |
+| CD, D workspace 2/27 | 0.07 | 96.37 | 96.95 | 16.02 |
+| Sustained D already 8/9 | 0.46 | 245.71 | 249.21 | 79.92 |
+| Sustained C already 5/9 | 0.13 | 127.99 | 127.63 | 15.98 |
+
+The delayed idle-daemon check in `IdleService::detectDaemon` posts a
+notification. Its toast synchronously searched the icon theme for
+`dialog-information` and `dialog`. The later unread transition searched
+for `notifications-unread`. In CD the timers spent 194.61 and 86.39 ms
+in `newfstatat`. The dispatcher delivered the activation after the
+timer returned. Portal and media callbacks immediately before reception
+took microseconds. The guest traces recorded no kernel buffer loss.
+
+Two disposable QML trials used the installed asynchronous icon provider.
+
+- Enabling it on the toast and unread indicator still left 3,741 metadata
+  checks during the toast event. A sustained request waited 218.87 ms.
+  A separate DC request waited 47.71 ms during a timer blocked on a futex.
+- Assigning the fallback after component completion also removed the
+  synchronous toast search. The CD toast event fell to 27.75 ms, but the
+  next provider timer waited 139.50 ms for a mutex. Reception still took
+  138.06 ms for C and 52.13 ms for D during the two transitions.
+
+A final ownership trace matched the mutex address and timestamps. Icon
+workers held the selection lock inside `HnIconImageProvider::resolveAsset`
+and `IconThemeContext::resolve` for 85.53 and 71.51 ms. The main-thread
+`HnIconProvider` timer waited in `Holonight::artworkRevision()` for
+85.06 and 70.91 ms on that same lock. Requests waited 104.36 and
+57.13 ms. Moving filesystem work to a worker still lets that work
+block the dispatcher.
+
+Prioritize a nonblocking revision check during background icon selection,
+preserving theme invalidation and fallback behavior. Verify both the
+notification and unread transition under contention before advancing
+another candidate. The synchronous process and service probes in the
+idle-daemon check also merit measurement after lock contention is removed.
+
+#### Qualification and evidence
+
+Neither trial resolved the blocking path. No changed implementation
+advanced to correctness, managed-session, concurrency, sanitizer or
+Release requalification. The M13g.3 reverse B to D lower bound of
+−2.41% still fails. Retain the 20 ms acknowledgement and 50 ms confirmed
+focus p95 limits, native launch p95 below 100 ms with 50 ms preferred,
+and at least 5% paired median gain with a positive lower bound in both
+orders. No diagnostic result replaces a Release sample.
+
+`build/m13g4/sessions.tsv` indexes 19 independent boots with 1,440
+launches, 120 manager-control launches and 6,240 reuse requests.
+The raw logs, JSONL, kernel and event archives, source snapshots,
+patches and checksums remain there. See `results`, `intervals`,
+`phases.jsonl`, `summary`, `jobs.results`, `*.events`, `*.stalls`
+and `symbols` for the calculations and attribution.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
