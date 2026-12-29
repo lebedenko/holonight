@@ -663,6 +663,237 @@ matrix, coldB0–4, coldD0–4 and phases JSONL, console logs, manifests,
 the report and an independent audit. The primary matrix SHA-256 is
 `31eda1c7bd0d4fdb0f8204d01f97b0a06b97973e24a985e4ff9e024b22548436`.
 
+### M13g.3 lightweight activation client
+
+**Keep the client experimental and defer M13h.** The lightweight client
+met the 20 ms acknowledgement and 50 ms confirmed focus p95 targets in
+both focused orders and the full matrix. The reverse-order native
+comparison missed the required confidence bound. PA-15 stays open for
+production integration and physical desktop acceptance.
+
+The disposable C++ client links the installed HoloNight Config and
+libsystemd. It reads the current profile on each dispatch, requires an
+enabled binding and an application, excludes custom commands and accepts
+only the fixture IDs app.c0–9 and app.d0–9. Shell still selects the desktop
+and window and owns launch execution. Only the action ID and two activation
+strings cross the private bus. The synchronous call disables auto-start,
+allows 15 seconds and never retries. A and B retain the M13g.1 helpers.
+The guest invokes C and D directly. No binding or production entrypoint
+changed.
+
+| Release executable | Bytes | Resolved libraries including loader | .init_array entries | Named C++ initializers |
+| --- | ---: | ---: | ---: | ---: |
+| Qt helper | 685,496 | 28 | 2 | 1 |
+| Lightweight | 27,728 | 9 | 1 | 0 |
+
+Counts exclude the kernel vDSO. The candidate has no Qt or GLib dependency.
+These executable counts exclude initialization inside shared libraries.
+
+#### Correctness and reliability
+
+The private service compared Release Qt, Release lightweight and ASan/UBSan
+lightweight clients. Checks covered missing, malformed, disabled, unbound
+and rewritten profiles, conflicting command fields, both activation fields
+including invalid UTF-8 and supplementary characters at 511, 512 and 513
+UTF-16 units, mixed concurrent replies, malformed replies, missing service,
+timeout and service loss. The candidate returned the same activation
+results and exit codes on the supported path, with no replay or crossed
+response. Oversize input returned Failed locally, where Qt submitted once
+and Shell rejected it. Both accepted a leading string with trailing reply
+fields. A non-string or empty reply returned Unavailable.
+
+There were two limits to equivalence. With a nonexistent bus socket the
+original helper exceeded the 18-second harness guard twice. The Release
+candidate returned Unavailable in 9 ms. For a bound nonfixture application
+the standalone client rejected the ID before submission. Qt instead tried
+direct desktop lookup and reported the missing application. Both exited
+with status 1 and different diagnostics. Direct launches and custom commands
+remain with the original helper. Qt warnings were directed to stderr for
+the comparison.
+
+The guest passed 62 focused GoogleTests and eight shortcut tests. Four
+opt-in compositor smoke cases were skipped. Two managed sessions passed
+the activation, ambiguity, pending, expiry, restart, freshness, terminal,
+custom command, environment and logout checks. Two independent Release
+stress boots each matched 240 requests to 240 starts. The unchanged
+worker matched its two previous sanitizer sessions. The historical
+allocator abort remains unattributed.
+
+#### Diagnostic controls
+
+Each cell below gives CD / DC in ms over 480 reuse requests per boot.
+Startup ends just before the bus call. These instrumented distributions
+describe each environment separately and do not determine qualification.
+
+| Runtime and client | Median to main | Median to submission | Submission p95 from invocation | Acknowledgement p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 9p Qt | 5.66 / 5.21 | 8.48 / 7.84 | 17.17 / 15.94 | 20.62 / 18.64 |
+| 9p lightweight | 3.14 / 3.44 | 4.45 / 4.90 | 6.48 / 7.05 | 10.72 / 11.90 |
+| Pinned 9p Qt | 3.48 / 3.34 | 5.07 / 4.82 | 12.88 / 11.58 | 14.80 / 13.78 |
+| Pinned 9p lightweight | 1.24 / 1.25 | 1.75 / 1.76 | 2.07 / 2.27 | 10.32 / 10.71 |
+| Local ext4 Qt | 2.14 / 2.08 | 2.83 / 2.80 | 11.30 / 10.82 | 11.98 / 11.62 |
+| Local ext4 lightweight | 0.80 / 0.80 | 1.05 / 1.06 | 2.57 / 4.25 | 6.45 / 9.69 |
+
+At the diagnostic shutdown marker on 9p, median process CPU time fell
+from 2.91 / 2.89 ms to 1.22 / 1.11 ms. Median minor faults fell from
+671 / 672 to 239 / 240 and voluntary context switches from 98 to 29.
+Neither client recorded a major fault during these reuse requests.
+Median involuntary switches fell from one to zero, though individual
+client scheduling delays still reached 11.99 ms for the candidate.
+
+The read-only virtio-blk image passed 611 runtime hash checks. Both
+clients stayed under 20 ms on that image. QEMU used CPU 0 and its four
+vCPUs used 2, 4, 6 and 8 on distinct physical cores in the separate
+affinity control. Both controls reduced median startup. Neither isolates
+a single library or explains every outlier. For example, the local Qt CD
+boot still had 8.32 ms p95 client scheduling delay.
+
+In the original diagnostic environment, Qt exceeded 20 ms 40 times in
+960 requests and the candidate four times in 960. One candidate batch
+missed p95 at 20.17 ms. In CD, the candidate's first two existing C
+requests took 13.02 and 6.80 ms against a 5.87 ms median for the next
+28. In DC they took 15.12 and 7.64 ms against 6.31 ms. The latter 28
+included a 93.02 ms acknowledgement. All samples count.
+
+Nine submission-to-reception gaps exceeded 20 ms in the 5,760 primary
+diagnostic requests. The table gives individual gaps in ms, with zero-based
+sequence numbers. Monitor time is relative to the client call. The final
+column is the largest interval without an awake or about-to-block marker
+within the gap.
+
+| Runtime | Client and order | Path, batch, state, sequence | Gap | Monitor | Dispatcher gap |
+| --- | --- | --- | ---: | ---: | ---: |
+| 9p | Qt CD | C 2 workspace 17 | 72.49 | 0.08 | 71.93 |
+| 9p | Qt DC | D 1 existing 0 | 176.88 | 0.14 | 176.69 |
+| 9p | Qt DC | D 2 already 7 | 57.57 | 0.09 | 57.04 |
+| 9p | Lightweight DC | C 1 existing 10 | 86.82 | 0.13 | 86.05 |
+| Pinned | Qt CD | D 1 minimized 4 | 35.30 | 0.10 | 34.78 |
+| Pinned | Qt DC | D 1 minimized 9 | 83.29 | 0.10 | 83.25 |
+| Pinned | Qt DC | C 1 minimized 28 | 34.93 | 0.09 | 34.35 |
+| Pinned | Lightweight CD | D 2 existing 4 | 35.30 | 0.13 | 34.77 |
+| Pinned | Lightweight DC | D 1 minimized 20 | 84.11 | 0.17 | 84.07 |
+
+The independent bus monitor saw all nine calls within 0.18 ms. Recorded
+run-queue delay was below 0.5 ms for each of the broker and Shell main
+thread in these snapshots. The catalog and fixture confirmed focus after
+reception for transitions. The monitor can run before or after Shell,
+so its timestamp cannot establish when Shell's connection became readable.
+These gaps resemble the earlier 157.49 ms stall. Neither the historical
+cause nor a particular blocking operation was established. No speculative
+Shell remediation was tested.
+
+#### Focused Release qualification
+
+Four original 9p KVM boots used the same M13g.1 Shell and launch worker,
+A–D warmups and M13g.2 independent inactivity precondition. The table
+shows existing-window acknowledgement in execution order. Each batch
+cell gives median / nearest-rank p95 / maximum / count above 20 ms for
+30 requests, comparable to the historical table above.
+
+| Client and order | Path | Batch 1 | Batch 2 |
+| --- | --- | ---: | ---: |
+| Qt CD | C | 8.45 / 18.01 / 35.78 / 1 | 8.98 / 13.85 / 15.57 / 0 |
+| Qt CD | D | 8.43 / 15.53 / 18.29 / 0 | 7.55 / 11.20 / 68.26 / 1 |
+| Lightweight CD | C | 4.34 / 9.67 / 151.79 / 1 | 4.58 / 5.50 / 6.23 / 0 |
+| Lightweight CD | D | 4.26 / 5.02 / 5.23 / 0 | 5.99 / 7.86 / 8.23 / 0 |
+| Lightweight DC | D | 4.80 / 9.73 / 11.92 / 0 | 4.82 / 6.43 / 7.41 / 0 |
+| Lightweight DC | C | 4.88 / 10.68 / 11.18 / 0 | 4.24 / 5.60 / 6.26 / 0 |
+| Qt DC | D | 12.47 / 19.34 / 28.59 / 1 | 9.86 / 13.64 / 15.41 / 0 |
+| Qt DC | C | 8.07 / 29.64 / 30.06 / 7 | 8.24 / 11.80 / 12.47 / 0 |
+
+All 32 candidate acknowledgement batches and 24 focus batches passed.
+Worst p95 values for existing, minimized, different-workspace and
+already-focused acknowledgement were 10.68, 9.63, 15.51 and 7.39 ms.
+Confirmed focus peaked at 13.20 ms p95. Across both orders Qt had 12
+acknowledgements over 20 ms and three focus confirmations over 50 ms.
+The candidate had one of each, both C batch one sequence 24 in CD.
+Acknowledgement took 151.79 ms, catalog confirmation 151.83 ms and
+client activation 151.76 ms. There are no internal timings to assign
+that Release outlier to a specific phase. In two Qt cases, the fixture
+reported activation within 12 ms while catalog confirmation took over
+210 ms. The catalog remains the confirmation endpoint.
+
+#### Full Release qualification
+
+All 1,234 measured rows including warmups followed the M13g.1 ordering.
+All 480 reuse acknowledgements were within 20 ms and all 360 focus
+transitions were within 50 ms. Worst confirmed p95 was 11.84 ms. The
+table gives acknowledgement p95 in ms for batches one and two.
+
+| Scenario | B | C | D |
+| --- | ---: | ---: | ---: |
+| Existing | — | 14.43 / 5.18 | 13.65 / 4.88 |
+| Minimized | — | 5.29 / 6.11 | 4.86 / 6.22 |
+| Different workspace | — | 5.59 / 10.29 | 8.56 / 6.38 |
+| Already focused | — | 5.85 / 10.15 | 4.72 / 5.86 |
+| New | 62.69 / 63.70 | 218.36 / 211.76 | 56.61 / 51.68 |
+| Interleaved new | 64.46 / 63.75 | 264.85 / 250.52 | 51.64 / 53.90 |
+| Terminal wrapper | 70.39 / 63.94 | — | 53.15 / 51.42 |
+| Custom | 39.78 / 39.61 | — | — |
+
+Both native paths passed the required 100 ms launch gate. Ordinary and
+terminal launches missed the preferred 50 ms p95 in both orders. Direct
+native custom commands met it. Matched median gains use 30 rounds per
+order and 5,000 bootstrap draws with seed 13.
+
+| Change | ABCD gain % [95% interval] | DCBA gain % [95% interval] |
+| --- | ---: | ---: |
+| A to B | 76.55 [75.29, 77.05] | 79.99 [77.26, 81.52] |
+| C to D | 80.17 [78.00, 82.84] | 78.12 [77.23, 80.93] |
+| B to D | 22.51 [12.51, 32.60] | 19.27 [−2.41, 24.54] |
+
+D was slower than B in five forward and ten reverse rounds out of 30.
+The reverse B to D interval crosses zero. The gain improved over
+M13g.1's −0.48% reverse median but still fails the original confidence
+rule. This comparison includes launch backend and routing effects.
+It cannot isolate the cost of the client.
+
+Five fresh boots per changed path gave cold acknowledgement median /
+p95 / maximum of 252.74 / 256.15 / 256.15 ms for C and 28.00 / 33.98 /
+33.98 ms for D. Rechecked M13g.1 B gave 29.79 / 40.19 / 40.19 ms.
+With five samples p95 selects the maximum. Only C exceeded 100 ms,
+in all five boots. The 100 ms requirement applies to native paths.
+
+After C and D launched short-lived applications, paired guests settled
+for 15 seconds and recorded three 60-second idle intervals. Shell used
+0.29 CPU seconds in total in each guest, with 2,045 Qt and 2,041 candidate
+wakeups. Both bus monitors counted 25, 46 and 4 lines with no activation
+traffic. Total guest process counts stayed at 131 and 134 respectively.
+Separate paired boots found identical settled userspace process names
+and counts, with no additions after activation. The original three-process
+difference remains unattributed. No client remained running. Review found
+no new persistent cache or polling.
+
+#### Decision and evidence
+
+Keep production dispatch unchanged. The client reduced startup in both
+orders. Investigate variance in the B to D paired launch comparison and
+trace what occupies the Shell dispatcher during delayed activations
+before proposing integration. The isolated long gaps warrant follow-up
+even though the reuse p95 gates passed.
+
+The disposable implementation, build commands, raw sessions and checksums
+are under `build/m13g3`. The checkpoint is `progress.md`. The independent
+audit reproduced 158 full and cold series covering 1,339 responses and
+six confidence intervals. The matrix SHA-256 is
+`1d485c3e67a0e29494eefcccbac2a163e4dab4ab33b8372b4621334c61a090c7`.
+The `*.independent` and `*.stats` files cover each focused batch,
+including medians, nearest-rank p95, maxima and threshold counts.
+Diagnostic summaries also separate the first two requests from the
+remaining 28. The `*.stalls` records identify individual exceedances
+with catalog and fixture events. The session ledger is `sessions.tsv`.
+The broader `exceedances.jsonl` index includes launches and warmups,
+where reuse thresholds do not apply.
+
+An early diagnostic boot stopped while enumerating processes. The first
+local image lacked keyboard data and the second lacked portal services.
+Those sessions are separate from the matched controls. In the original
+9p diagnostics, 32 requests completed before a monitor timestamp was
+captured in the per-request snapshot. All threshold exceedances had
+monitor coverage. Subsequent controls recorded monitor traffic separately
+and joined it by unique sender. No diagnostic samples contributed to
+Release qualification.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
