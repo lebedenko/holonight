@@ -142,6 +142,52 @@ active UWSM session nor starting a persistent application dispatcher is
 eligible. Further work needs a measured improvement while keeping managed
 launching, timeouts, failure reporting and fresh profile validation.
 
+### Installed Desktop dispatch
+
+On 2026-12-29 **installed Desktop dispatch failed**. Both independent
+batches must finish below 100 ms at p95 (29th of 30 sorted times).
+Run `python3 scripts/m13d.py dispatch --acceptance --helper /usr/bin/holonight-shortcut`
+twice. Each invocation used a temporary profile targeting `/usr/bin/true`.
+All 60 launches succeeded. Independent recalculation included every sample.
+
+| Batch | Median ms | p95 ms | Max ms | Above 100 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 89.35 | 112.63 | 112.86 | 5 |
+| 2 | 88.42 | 95.84 | 101.20 | 1 |
+
+Physical Desktop on labwc, Qt 6.12.1, eDP-1 at 2560 × 1600, 240.001 Hz,
+scale 1.25, AC, powersave. Both load snapshots were 0.62 / 0.58 / 0.59.
+No competing build or benchmark was observed. The active UWSM compositor
+service retained its invocation ID. Helper SHA-256
+`28e82a1927086f14e99ccff1ceb71053cceba07706ca6f62ffb561d91bf15b09`
+and live shortcuts.toml SHA-256
+`2074daf6a48965479fdb6aa5b2876576c90407e70d9e3d65dbd2631176c946ee`
+matched before, between and after runs. Both local logs under `build/m13d`
+(`dispatch-l4o7juam.jsonl`, `dispatch-91mw5y_s.jsonl`) retain matching
+dependency hashes and session inventories.
+
+Separate interleaved controls (`dispatch-xxk3vreh.jsonl`) used 30 successful
+launches per cell, reversing order for pass 2.
+
+| Diagnostic, ms | Pass 1 median / p95 | Pass 2 median / p95 |
+| --- | ---: | ---: |
+| Installed helper | 87.89 / 96.85 | 96.66 / 104.41 |
+| Direct UWSM | 79.23 / 86.65 | 74.89 / 84.89 |
+| Direct systemd CLI | 10.61 / 27.54 | 12.28 / 28.46 |
+
+The uninstrumented Ninja helper's ELF `.text` matched the installed helper.
+Removing timing instrumentation from both probe sources reproduced Shell
+`4170c15` exactly for those files. Across five separate probes, median
+phase times in ms were 3.418 to entry, 0.115 for Qt, 0.078 to read and
+validate, 0.788 for bus setup, 3.719 for manager discovery, 68.474 for
+the UWSM child and 0.855 from callback to exit.
+
+UWSM dominated elapsed time. No probe exceeded 100 ms, so the cause of
+the slowest launches remains unresolved. Next, collect phase timings
+during slow dispatches and correlate UWSM child duration with service
+activation and manager discovery before choosing an optimization. Preserve
+managed launching, fresh validation, timeouts and error reporting.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
@@ -558,7 +604,7 @@ as stock Sway session acceptance.
 
 | Physical session | Dispatch | Idle and memory | Settings, feedback and background activity |
 | --- | --- | --- | --- |
-| HoloNight Desktop | Staged UWSM standalone passed, interleaved over target | Live CPU retest passed. RSS plateaued after steps. | Repeat startup, search and feedback after redesign. |
+| HoloNight Desktop | [Installed helper missed p95 target](#installed-desktop-dispatch) in batch 1 | Live CPU retest passed. RSS plateaued after steps. | Repeat startup, search and feedback after redesign. |
 | Hyprland | Pending | Pending | Pending |
 | Sway | Pending | Pending | Pending |
 | Stock labwc | Pending | Pending | Pending |

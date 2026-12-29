@@ -87,7 +87,7 @@ three independent requirements.
 | --- | --- | --- |
 | Functional · PA-01 through PA-14 | Passed on all four sessions on 2026-12-28. | M13a can start. |
 | Visual · M13c | Local Settings review · 2026-12-28 | See [Settings evidence](#m13c-settings-evidence). Physical session checks remain separate. |
-| Performance · PA-15 | Desktop idle CPU retest passed. PA-15 open. | Complete [M13d acceptance](ecosystem-performance.md#pa-15-status-and-handoff) across sessions. |
+| Performance · PA-15 | Desktop installed dispatch failed. Idle CPU retest passed. PA-15 open. | Complete [M13d acceptance](ecosystem-performance.md#pa-15-status-and-handoff) across sessions. |
 
 #### M13c Settings evidence
 
@@ -178,7 +178,13 @@ unmanaged and 1.997% restored. Neither difference exceeded 0.5 points.
 The profile and runtime configuration returned to their original checksums.
 Shell RSS plateaued after discrete increases. Retained memory across
 transitions remains unexplained. Separate watches found no periodic profile
-access or helper opens. Installed dispatch retesting is separate.
+access or helper opens.
+
+The [installed Desktop retest](ecosystem-performance.md#installed-desktop-dispatch)
+on 2026-12-29 recorded 60 successful UWSM launches. Batch p95 values were
+112.63 and 95.84 ms. The first missed the strict 100 ms limit, so Desktop
+dispatch remains open. Separate diagnostics showed most time in the UWSM
+child but did not isolate the cause of the slow launches.
 
 Desktop PA-15 failed on 2026-12-27. With live user service activation,
 dispatch of `/usr/bin/true` took 117.54 ms at p95 and 117.89 ms on repeat
