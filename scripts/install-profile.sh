@@ -20,6 +20,8 @@ readonly HOLONIGHT_INSTALL_PACKAGES=(
   kimageformats
   layer-shell-qt
   libexif
+  alsa-lib
+  libpipewire
   libpulse
   libsecret
   libwebp

@@ -32,6 +32,8 @@ layer-shell-qt
 libavif
 libexif
 libheif
+alsa-lib
+libpipewire
 libpulse
 librsvg
 libsecret

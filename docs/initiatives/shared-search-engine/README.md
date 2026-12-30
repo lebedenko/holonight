@@ -2,7 +2,15 @@
 
 Status: Accepted
 
-## Current status — 2026-10-02
+## Search roadmap
+
+The [roadmap ledger](TASKS.md#search-roadmap) and [measurements](ROADMAP.md)
+track local implementation and outstanding performance work. The installed
+Search provider precedes File Browser, Qt and Shell. Files and Settings consume
+the same development prefix. The original exclusions and integration cycle
+remains separately tracked below.
+
+## Historical adjustment status — 2026-10-02
 
 Reopened at the user's request: Shared Search requires adjustments and is not yet integrated.
 The 2026-09-30 publication and verification remain historical evidence for that delivery.
@@ -17,7 +25,7 @@ Final acceptance must cover the corrected behavior and its published revisions.
 
 Provide a reusable, fast fuzzy search engine and use it for recursive finding in Files. The existing Files finder remains the UI prototype for this work.
 
-## Non-goals
+## Original delivery exclusions
 
 - Launcher, Packages, clipboard history, persistent indexing, visit-based ranking, typo correction, and fzf operators beyond unordered AND terms.
 - Filesystem traversal or product policy in the shared library.
