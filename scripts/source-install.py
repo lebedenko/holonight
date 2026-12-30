@@ -26,7 +26,7 @@ PORTAL_BUS = 'org.freedesktop.impl.portal.desktop.holonight'
 PORTAL_UNIT = 'xdg-desktop-portal-holonight.service'
 PORTAL_EXECUTABLE = '/usr/libexec/xdg-desktop-portal-holonight'
 PORTAL_DESCRIPTORS = {
-    '/usr/share/xdg-desktop-portal/portals/holonight.portal': ('FileChooser', 'Settings', 'Screenshot'),
+    '/usr/share/xdg-desktop-portal/portals/holonight.portal': ('FileChooser', 'AppChooser', 'Settings', 'Screenshot'),
     '/usr/share/xdg-desktop-portal/portals/holonight-access.portal': ('Access',),
 }
 
