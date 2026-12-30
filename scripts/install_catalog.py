@@ -39,7 +39,7 @@ CATALOG = {
     'holonightd': Component(packages=('sqlite', 'ripgrep'), hooks=('services',)),
     'holonight-settings': Component(('holonight-config', 'holonight-shell', 'holonight-system-services',
                                     'holonight-qt', 'holonight-search', 'holonight-file-browser'),
-                                    packages=('libxkbcommon',), hooks=('desktop',)),
+                                    packages=('libxkbcommon', 'libpulse', 'alsa-lib', 'libpipewire'), hooks=('desktop',)),
     'holonight-viewer': Component(('holonight-qt', 'holonight-images', 'holonight-thumbnails',
                                   'holonight-file-browser'), hooks=('desktop', 'viewer')),
     'holonight-files': Component(('holonight-file-browser', 'holonight-qt', 'holonight-images',

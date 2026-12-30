@@ -19,6 +19,8 @@ BASE = {
 PACKAGES = {
     'libxkbcommon': ('libxkbcommon-devel',),
     'tomlplusplus': ('tomlplusplus-devel',),
+    'alsa-lib': ('alsa-lib-devel',),
+    'libpipewire': ('pipewire-devel',),
     'libpulse': ('pulseaudio-libs-devel',),
     'layer-shell-qt': ('layer-shell-qt-devel',),
     'kconfig': ('kf6-kconfig-devel',),
