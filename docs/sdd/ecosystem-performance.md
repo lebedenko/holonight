@@ -2216,6 +2216,30 @@ retain missing icon warnings. See `build/shell-responsiveness/SR7e/`
 for the overlay, test harness, guest archives, hashes, per-call CSVs
 and analysis. The matched boots are `a3p b3p b4p a4p` in order.
 
+#### SR7f — Independent compositor state
+
+**Stopped at the protocol gate.** Retain SR7c and target synchronous
+GUI show and incubation work. Keep SR8 on hold, M13g qualification paused,
+M13h deferred and PA-15 open. No SR7g command prototype.
+
+At umbrella `1883ee7`, Shell `06fa8fc`, Qt `67ed724` and System Services
+`e0c1d6e`, a private wlroots 0.20.3 provider delivered identical commits
+to independent connections. Two windows A and B matched the same desktop
+ID. After focus moved A → B → C, separate GUI publications selected B
+and coalesced publication selected A. Both the committed reader and the
+reader after an additional sync selected B. A new connection could not
+distinguish that history from A → C. The [Shell investigation](../../holonight-shell/docs/sdd/shell-responsiveness.md#sr7f--independent-compositor-state)
+details the publication schedules and lifetime rules.
+
+The protocol lacks the GUI publication history required for selection
+parity even with fixed, unambiguous desktop identity. This triggered
+the planned early stop before receiver integration, guest stall tests
+and ABBA. No latency projections, overhead estimates or guest regression
+claims follow from this check. The local ASan protocol probe passed,
+as did 17 focused System Services and 79 Shell tests, including a
+separate two-output run. See `build/shell-responsiveness/SR7f/` for the
+probe, wire trace, hashes and test logs.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
