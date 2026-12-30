@@ -2136,6 +2136,86 @@ surfaces. A separate rapid toggle, clipboard replacement and pending
 shutdown run verified seven more. Qt used Release and ASan leak
 detection was off.
 
+#### SR7e — Activation dispatch isolation
+
+**Rejected at pilot.** Retain SR7c, keep SR8 on hold, pause M13g
+qualification, defer M13h and leave PA-15 open. The dedicated receiver
+entered earlier but still waited for GUI execution. The
+[Shell design](../../holonight-shell/docs/sdd/shell-responsiveness.md#sr7e--activation-dispatch-isolation)
+records the ownership boundary and a separate proposal to investigate
+independent consumption of committed compositor state.
+
+Local KVM guests used umbrella `060920f`, Shell `e8bcc0c` and Qt
+`67ed724`. The two disposable builds reused the SR7d baseline objects,
+labwc workload and lightweight client. A received on the GUI thread
+and B on a dedicated thread. Both kept decisions on the GUI thread.
+Compilation finished before measurement. The diagnostic monitor,
+client and service were joined by unique sender and serial using
+monotonic timestamps. The monitor records delivery of its own copy.
+Guest thread CPU and schedstat runnable delay cannot isolate host stalls.
+
+The matched sequential series used the SR7d runtime library hashes.
+Each boot included 30 focus switches and 30 already-focused calls.
+All 240 results matched expectations. Independent fixture events
+confirmed all 120 focus switches. The table uses nearest-rank p95
+in ms except for the single cold overlap and the repeat counts.
+Acknowledgement includes client creation through exit.
+
+| Metric | A1 | B1 | B2 | A2 |
+| --- | ---: | ---: | ---: | ---: |
+| Switching acknowledgement | 14.16 | 15.44 | 14.65 | 16.83 |
+| Confirmed focus | 14.58 | 14.37 | 14.25 | 15.76 |
+| Already focused | 18.70 | 18.61 | **24.01** | 24.74 |
+| Cold launcher overlap | 9.53 | 11.56 | 14.67 | 12.17 |
+| Repeat overlaps over 20 ms | 1/4 | 1/4 | 3/4 | 2/4 |
+| Other already-focused calls | 18.01 | 18.15 | 19.48 | 19.20 |
+
+Repeat misses increased from 3/8 to 4/8. Each candidate miss spent
+9.31–15.91 ms queued for the GUI and 0.17–0.23 ms executing the
+decision. All standard already-focused misses are shown in ms from client
+start through receiver entry, then by elapsed phase. The tail includes
+reply delivery and client exit.
+
+| Boot / request | To entry | Validation and queue setup | GUI wait | Decision | Tail | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A1 / 43 | 27.45 | 0.11 | 0.01 | 0.25 | 1.46 | 29.28 |
+| B1 / 37 | 12.87 | 0.20 | 15.91 | 0.23 | 1.29 | 30.49 |
+| B2 / 37 | 12.88 | 0.17 | 9.31 | 0.20 | 1.68 | 24.24 |
+| B2 / 49 | 12.09 | 0.29 | 9.41 | 0.18 | 1.27 | 23.24 |
+| B2 / 55 | 10.22 | 0.17 | 12.21 | 0.17 | 1.24 | 24.01 |
+| A2 / 37 | 33.51 | 0.35 | 0.02 | 0.17 | 1.89 | 35.94 |
+| A2 / 43 | 22.88 | 0.11 | 0.01 | 0.18 | 1.57 | 24.74 |
+| A2 / 52 (unrelated) | 17.11 | 0.29 | 0.05 | 0.51 | 2.35 | 20.31 |
+
+Among the other 50 already-focused calls per build, p95 was
+18.70 / 18.43 ms with one / zero misses. Repeat launcher socket
+dispatch p95 was 14.47 / 12.37 ms and command to first swap was
+33.09 / 31.08 ms. With eight repeats per build these are maxima.
+Supplemental contention followed the standard workload. In six
+calls per condition per build, misses were 0 / 3 during clipboard
+replacement, 3 / 3 during sidebar opening and incubation, and 4 / 5
+during rapid dismissal. The separate keyboard smoke check recorded
+four query changes for five characters on the first unprimed attempt
+and five on both repeats in every boot. Every clear changed the query.
+
+The earlier diagnostic series used the SR7c staged libraries without
+the additional keyboard probe. Its B boots reached 17.81 / 19.14 ms
+already-focused p95 and repeat misses fell from 5/8 to 2/8. Client
+startup varied and GUI waits still reached 13.68 ms. Keep those
+samples separate. The matched pilot failed the 20 ms gate and showed
+no reduction in misses, so full qualification, including Release
+controls, idle, RSS and extended keyboard testing, did not proceed.
+
+Local checks passed for 79 focused Shell tests, including the two-output
+launcher case. A private-bus ASan harness exercised the receiver and
+decision with a real window catalog and simulated provider and model.
+It accounted for 41 calls including 38 delayed replies across invalid
+requests, identity and profile changes, restore, loss, concurrent
+clients, disconnect, timeout, destruction and shutdown. Guest logs
+retain missing icon warnings. See `build/shell-responsiveness/SR7e/`
+for the overlay, test harness, guest archives, hashes, per-call CSVs
+and analysis. The matched boots are `a3p b3p b4p a4p` in order.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
