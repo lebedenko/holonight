@@ -1670,6 +1670,99 @@ shader test on the software backend. All three deferred-icon tests passed
 100 repetitions. See `post-report.sh`, `post-finish.sh`, `verified`,
 `overlap`, `inputs.sha` and `outputs.sha` in the evidence directory.
 
+#### SR7 — Launcher mode changes
+
+On 2026-12-30, compare Shell `4187681` with the
+[launcher changes](../../holonight-shell/docs/sdd/shell-responsiveness.md#sr7--launcher-mode-changes)
+using Qt `67ed724` and the corrected SR6 private prefix. Evidence is in
+`build/shell-responsiveness/SR7/`. Use `analyze.sh` for the final runs.
+Each timed group (r1–3 and f1–3) and Release control group (rc1–3 and
+fc1–3) started baseline and candidate guests in alternating pairs.
+Guests within each group ran concurrently. Each used the SR6 KVM setup,
+31 cold-process rounds and three more after a populated restart. Exclude
+the initial b/bc runs and compare* pilots from the final comparison
+because compilation overlapped them. Scheduling and guest icon misses
+limit comparisons with physical input and other sessions.
+
+The first trace caught the outgoing search list observing 177–183
+browse rows before selection was restored. The component trace
+(comparetrace) also showed row creation during layout and again during
+mode changes. Keep scoring and incremental row publication unchanged.
+In separate 31-round trials (testbase, testdetach, testgated, testempty,
+testcombo), clear key p95 was 13.96, 10.80, 9.24, 9.23 and 10.12 ms.
+The trials successively detached outgoing observers, gated hidden
+details, created empty states on demand and delayed menu construction
+until requested. First-key p95 moved from 17.30 to 12.09 ms overall.
+
+All 93 baseline clears exposed browse results to the search list during
+selection restoration. All 93 candidate clears exposed zero rows there.
+Median time in `selectedIndexChanged` fell from 4.01 to 0.02 ms and the
+full rebuild from 5.41 to 1.29 ms. Median `queryChanged` rose from 3.80
+to 5.00 ms as the incoming list attached. The following cold-process
+measurements include both costs in the key event.
+
+| Diagnostic in ms | Baseline | Candidate |
+| --- | ---: | ---: |
+| First launcher dispatch median (3) | 37.98 | 37.64 |
+| Repeat launcher dispatch p95 (90) | 21.55 | 16.35 |
+| Repeat launcher QML load p95 (90) | 20.89 | 15.81 |
+| Repeat launcher command to first swap p95 (90) | 40.23 | 33.31 |
+| First query-changing key p95 (93) | 18.74 | 15.89 |
+| Typing p95 (462 query changes) | 14.64 | 12.73 |
+| Clear sequence key p95 (186 including Ctrl+A) | 13.84 | 10.41 |
+| Backspace alone p95 (93) | 16.31 | 11.53 |
+| Repeat notification sidebar dispatch p95 (90) | 22.87 | 23.99 |
+| Repeat notification sidebar first swap p95 (90) | 27.28 | 30.36 |
+| First sidebar incubation median (3) | 74.03 | 85.46 |
+
+The 15 ms repeat dispatch goal remains unmet. The outer socket event
+still spends most of its time loading QML. The longest first sidebar
+incubation was 96.81 ms on baseline and 98.36 ms on candidate. The first
+swap does not establish page readiness. Sidebar code was unchanged.
+
+The cold first round produced four query changes for five injected
+characters in all six timed guests. Every subsequent round and populated
+restart produced five. Sending Shift before the first launch in two
+additional guests (pr and pf) yielded five changes in all three rounds
+on both builds. This suggests a virtual keyboard initialization effect.
+The tests do not establish physical keyboard behavior.
+
+In Release controls, notification round-trip p95 moved from 10.47 to
+10.79 ms (93 samples per build). Median RSS after round 31 moved from
+185.06 to 183.58 MiB. After three rounds and a settling interval,
+ridle and fidle each recorded 12 CPU ticks at 100 Hz in 60 seconds.
+RSS stayed at 180.36 and 178.76 MiB respectively.
+
+The separate activation series ran sequentially in baseline, candidate,
+candidate, baseline order (ab1, af1, af2, ab2). Each boot exercised
+30 focus switches and 30 already-focused requests with five launcher
+overlaps, using the same disposable client D overlay as SR6.
+
+| Diagnostic p95 in ms | Baseline boots | Candidate boots |
+| --- | ---: | ---: |
+| Acknowledgement when switching focus | 13.83 / 15.71 | 16.58 / 15.73 |
+| Confirmed focus | 13.13 / 14.61 | 15.42 / 14.68 |
+| Already-focused acknowledgement | 16.12 / 20.89 | 27.23 / 19.48 |
+
+The 20 ms acknowledgement threshold still failed in af1. All three
+candidate replies over 20 ms overlapped launcher opens. First opens
+spent 50.53 of 51.44 ms and 83.40 of 84.72 ms before Shell received the
+request. The slow repeat spent 25.29 of 27.23 ms before receipt, with
+a 17.8 ms socket dispatch and 6.6 ms of Wayland display processing.
+The comparison does not establish an activation gain. Keep M13g.*
+qualification paused, M13h deferred and PA-15 open. Resolve dispatch
+delays before moving on to the separate SR8 sidebar investigation.
+
+Release and Shell ASan guests (quit, san) exited cleanly on cold and
+populated starts after rapid toggles and catalog edits. All 100 layer
+roles were destroyed before their surfaces. No binding loop or ASan
+error was observed. Qt was uninstrumented and leak detection disabled.
+Local checks passed 47 launcher and desktop entry tests, seven launcher
+surface tests, 19 sidebar tests, a QML smoke test and 149 cases across
+six QML suites. Compiled launcher input passed with Holonight and Fusion
+at 1× and 1.25×. Architecture and QML metadata checks passed. Lint
+retained 12 warnings outside the changed files.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
