@@ -1886,6 +1886,143 @@ provider. Release and Shell ASan rapid close, reopen and quit checks
 verified all 112 layer roles were destroyed before their surfaces.
 Qt was uninstrumented and leak detection was disabled.
 
+#### SR7c — Launcher activation overlap
+
+Local KVM runs used umbrella `af3eaf8`, Shell `2d2a4b2` and Qt
+`67ed724`. See the [Shell design](../../holonight-shell/docs/sdd/shell-responsiveness.md#sr7c--launcher-activation-overlap).
+Raw traces, workload sources, build hashes and the patch are under
+`build/shell-responsiveness/SR7c/`. Fresh guests reused the SR7b
+search-only baseline binaries. Compilation finished before qualification.
+The earlier series under `prior/` predates the selection fix and is
+excluded from both sides of the comparison.
+
+In the baseline diagnostic, resolving the launcher URL took 41.99 ms
+wall time and 0.38 ms of GUI CPU with no increase in runnable delay.
+The footer Flow started at −24 px wide. Its implicit height fell from
+147.64 to 18.91 px once the parent assigned the final width. This
+resized the list from 254 to 383 px between rows four and five.
+The list discarded an initial row zero before recreating it.
+
+In the combined diagnostic, activation arrived at 10.88 ms during the
+3.88–35.40 ms asynchronous load. During that interval the GUI thread
+used 3.29 ms of CPU across all work and accrued 0.13 ms of runnable
+delay. The explicit URL lookup before view loading took 0.01 ms,
+followed by 5.89 ms in the enclosing source span. The first layout
+created rows zero through six once at 383 px. Rows seven through
+eleven followed the swap. Repeat lookups took at most 0.04 ms.
+Guest counters cannot isolate host scheduling delays.
+
+The footer and viewport pilots removed the redundant work. Replacing
+per-icon connections with bindings and delaying offscreen caching until
+the fade started still gave 31.52 and 24.15 ms already-focused p95 in
+individual pilots. Neither justified a change to delegates or scrolling.
+The synchronous hints and existing browse panel remain in place.
+
+Three timed and three uninstrumented Release guests per build ran 31
+rounds followed by populated restarts. Use nearest-rank p95 on pooled
+cold-process samples. The first dispatch is the socket handler that
+starts the load. On the candidate, construction runs later. The first
+three candidate dispatches took 1.88 / 1.68 / 3.02 ms. Populated restart
+medians were 30.97 / 3.00 ms.
+
+| Launcher diagnostic in ms | Baseline | Candidate |
+| --- | ---: | ---: |
+| First dispatch median (3) | 28.46 | 1.88 |
+| First command to swap median (3) | 41.30 | 40.22 |
+| Repeat dispatch p95 (90) | 16.98 | 13.81 |
+| Repeat configure p95 (90) | 13.88 | 16.84 |
+| Repeat dispatch plus configure p95 (90 paired sums) | 27.52 | 27.96 |
+| GUI CPU for those paired sums p95 | 26.85 | 27.19 |
+| Repeat command to swap p95 (90) | 36.84 | 33.75 |
+| First query-changing key p95 (93) | 17.24 | 16.02 |
+| Typing p95 (463 / 462 changes) | 13.78 | 12.52 |
+| Clear key p95 (186) | 9.50 | 9.51 |
+| Backspace alone p95 (93) | 12.13 | 11.00 |
+| Repeat notification sidebar dispatch p95 (90) | 24.61 | 22.38 |
+| Repeat notification sidebar swap p95 (90) | 29.78 | 27.81 |
+| First sidebar incubation median / max (3) | 88.06 / 90.70 | 91.69 / 92.02 |
+
+Repeat dispatch met 15 ms. Swap missed 33.31 ms by 0.44 ms. First key
+and typing improved against the fresh baseline but exceeded SR7b's
+14.81 and 12.46 ms. Clear includes Ctrl+A and Backspace. The 0.01 ms
+increase does not establish a meaningful difference. Removing the
+redundant layout improved geometry and shifted work to configuration.
+The paired sums show no net reduction in synchronous cost.
+
+Release notification round-trip p95 was 13.79 / 13.70 ms. With tracing
+it was 14.01 / 11.55 ms. The +0.22 / −2.15 ms differences include boot
+variation. Release RSS medians after 31 rounds were 184.13 / 182.46 MiB.
+Separate idle guests held 179.43 / 181.86 MiB and consumed 12 / 13 CPU
+ticks at 100 Hz over 60 seconds.
+
+Two independent series ran sequentially in baseline, candidate,
+candidate, baseline order. Per-boot p95 includes all 30 focus switches
+or all 30 already-focused requests, including five launcher overlaps.
+
+| Activation p95 in ms | Baseline 1–2 | Candidate 1–2 | Baseline 3–4 | Candidate 3–4 |
+| --- | ---: | ---: | ---: | ---: |
+| Switching acknowledgement | 16.26 / 17.42 | 16.23 / 14.05 | 14.54 / 15.29 | 16.40 / 16.50 |
+| Confirmed focus | 15.30 / 16.92 | 14.73 / 13.48 | 13.78 / 14.38 | 15.52 / 15.60 |
+| Already focused | 33.89 / 33.21 | 28.20 / 29.94 | 24.53 / 18.42 | 18.33 / 24.16 |
+
+Cold overlaps fell from 74.88 / 51.20 / 56.37 / 49.63 ms to
+16.25 / 13.01 / 13.91 / 13.40 ms. Repeat misses rose from 6 to 10
+of 16, with maxima of 33.89 / 36.63 ms. The other 100 requests per
+build had p95 of 18.42 / 18.72 ms with one / zero misses. The worst
+candidate repeat spent 34.66 ms before receipt. An 11.8 ms socket
+handler and a 21.1 ms view event preceded receipt. Confirmed focus
+met 50 ms in every boot.
+
+One extra activation guest per build omitted GUI event logging while
+retaining the activation overlay. Already-focused p95 was 14.11 /
+24.11 ms. Tracing alone cannot explain the misses. Separate keys-only
+pilots compared asynchronous loading alone, settled footer, footer
+plus delayed model attachment, and delaying only the current index
+with the settled footer. Across 60 repeats each, combined GUI CPU p95
+was 25.31 / 24.98 / 24.36 / 25.66 ms. Wall p95 ranged from 42.85 to
+59.25 ms with guest clock watchdog warnings. These diagnostics do not
+establish a repeat latency advantage. Keep the single layout for stable
+geometry and the verified removal of the discarded delegate.
+
+In the standard workload, two baseline and three candidate first
+rounds produced four query changes for five injected characters.
+Every repeat and populated restart produced five. Priming the virtual
+keyboard with Shift produced five changes in all three rounds per build.
+Separate guests started typing at progressively shorter delays down to
+zero. All sequences initiated after observed keyboard entry produced
+five changes, including nine triggered directly by entry per build.
+Keys sent before acquisition could miss the launcher on both builds.
+Across seven primed cold starts per build, median time to keyboard
+entry was 30.87 / 53.69 ms. Unprimed starts measured 61.99 / 60.02 ms
+and can include virtual keyboard creation.
+
+To investigate that difference, a single guest alternated both builds
+in 12 blocks of four fresh Shell processes, reversing the order between
+blocks. With a primed keyboard, median / p95 time to entry across 24
+starts per build was 61.54 / 80.61 ms on baseline and 53.57 / 78.59 ms
+on candidate. Median time to first swap was 71.20 / 62.61 ms. Of 40
+characters per condition, the query changed 36 / 40 times on immediate
+injection after entry, 31 / 31 times at 50 ms after command and
+23 / 26 times at 35 ms. The earlier delay did not reproduce under
+alternating starts. This tests a virtual keyboard only. Neither build
+guarantees capture before the compositor grants keyboard focus.
+
+The 20 ms gate failed in three of four candidate boots. Retain the
+cold dispatch and geometry improvements. Keep SR8 and M13g qualification
+paused, M13h deferred and PA-15 open. The Shell design describes a
+separate initial-configure experiment. No Qt change was made.
+
+Local verification covered 47 launcher and desktop-entry tests, the
+launcher lifecycle and surface policy, five new loading tests repeated
+on two offscreen outputs, three ownership tests, 19 sidebar tests, QML
+smoke and six QML suites. The 28 launcher input cases passed with
+compiled Holonight and Fusion at 1× and 1.25×. Architecture, metadata
+and lint passed with 12 unrelated lint warnings. The headless fixtures
+still reported missing icons and the offscreen clipboard mock lacks
+a preview provider. Release and Shell ASan rapid lifecycle and shutdown
+runs verified destruction of all 112 roles before their surfaces.
+Qt was uninstrumented and leak detection was off.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
