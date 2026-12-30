@@ -1548,6 +1548,128 @@ M13g.* qualification remains paused. M13h stays deferred and PA-15 open.
 Notification round trips do not measure activation acknowledgement,
 confirmed focus or native launch.
 
+#### SR6 — Repeated surface creation
+
+On 2026-12-30 the merged baseline was Shell `978fe5c`, Qt `17d7622`,
+Config `765a56d`, System Services `e0c1d6e` and Appearance Adapters
+`1acb464`. The previous SR2 guest had loaded Config from host /usr.
+Rebuild with a private prefix, relink the static Wayland provider and
+verify the staged QML plugins, backend, integration and Config at runtime.
+The [Shell design](../../holonight-shell/docs/sdd/shell-responsiveness.md)
+describes the local changes on top of this baseline.
+
+Evidence lives in `build/shell-responsiveness/SR6/`. Each side uses three
+timed boots and three uninstrumented Release controls (b1–3 and c1–3,
+then k1–3 and j1–3). Each local KVM guest has four vCPUs, 2 GiB RAM,
+read-only /usr over 9p, headless labwc and software Qt Quick. Guests ran
+in overlapping groups. Scheduling, filesystem and first-use costs vary.
+Treat these as diagnostic comparisons. Keep the historical physical
+and launch qualification decisions separate.
+
+The cold process exercises 31 rounds of launcher open, typing, clearing,
+Escape, notification delivery and dismissal, sidebar tabs, clipboard
+recall and both overviews. Desktop files change every fifth round.
+A populated restart exercises three more rounds. Count only the GUI
+thread's outer events, with nested instrumentation for attribution.
+The first swap is a signal from the created view. It does not confirm
+presentation or readiness of asynchronously loaded content.
+
+The baseline spent 32.40 ms at median in launcher QML loading, compared
+with 1.47 ms constructing the view across 93 opens. Search scoring
+peaked at 0.44 ms and row publication at 2.99 ms across all three boots.
+Keep the existing scoring path. Reuse an engine per affected manager and
+instantiate only the matching search row. In two focused runs per variant,
+search key event p95 dropped from 19.15 / 19.16 to 14.49 / 15.67 ms
+(bk3/4 and trialK3/4). Deferring the search panel also increased typing
+p95 in a separate trial, so that change was discarded.
+
+Early close exposed a loader binding loop in the sidebar and launcher.
+Both regressions failed before the cancellation fix. Scope the fix to
+the closing transition and retain ready content until the animation ends.
+
+A warm restart in an intermediate run (g2) faulted on a pool thread
+emitting `QQuickImageResponse::finished()`. The test reproduced publication
+before the reader finished registering a response, including cancellation.
+It did not reproduce the crash itself. The [Qt provider](../../holonight-qt/docs/sdd/icon-lookup/README.md)
+now delivers completion on the reader thread and keeps the response out
+of the job. Only the Core plugin changed in the private prefix. Retain g2
+separately. All six final boots completed both phases with that plugin.
+
+Across 93 cold-process rounds on each side, outer GUI events lasting at
+least 20 ms fell from 427 to 83. Median QML load time fell from 32.40 to
+11.85 ms for launcher and 33.47 to 11.90 ms for sidebar. View deletion
+p95 fell from 13.80 to 8.58 ms (465 each). Time from repeat command
+to first swap in ms (90 per row per build) was as follows.
+
+| Surface | Baseline median | Final median | Baseline p95 | Final p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Launcher | 45.22 | 24.62 | 76.37 | 51.19 |
+| Notification sidebar | 39.54 | 17.28 | 54.37 | 44.61 |
+| Clipboard | 50.73 | 26.81 | 65.18 | 43.52 |
+| Window overview | 22.75 | 9.48 | 33.44 | 19.76 |
+| Workspace overview | 32.54 | 14.15 | 47.00 | 27.09 |
+
+The longest outer event increased from 89.51 to 116.66 ms. First
+sidebar page incubation still took 77.72 ms at median across three
+boots. All three first launcher dispatches exceeded 20 ms, as did
+8/90 repeated launcher and 14/90 repeated sidebar dispatches. Search
+key event p95 moved from 15.78 to 15.14 ms, while clear increased from
+21.19 to 26.27 ms. Isolate the return to browse mode before changing
+model publication again.
+
+In Release controls, median RSS after round 31 increased from 174.14
+to 186.10 MiB. Separate 60 s idle samples after three rounds (idleB3,
+idleK) recorded nine and eight CPU ticks at 100 Hz and stable RSS
+of 172.94 and 183.68 MiB. Notification round-trip p95 was 11.98 and
+12.21 ms respectively in the controls, with one final 54.08 ms outlier.
+
+The delayed-media popup workload (bp/kp) recorded 124 then 12 outer
+events of at least 20 ms. The median time from a repeat request to the
+first view swap fell from 45.35 to 16.65 ms for Network, 44.06 to
+14.02 for Audio, 40.55 to 13.84 for Bluetooth and 36.38 to 8.09 for
+Storage (30 each). The first swap can belong to the dismiss overlay.
+The delayed-icon guest (kd) recorded 73 worker probes and zero GUI
+probes in the instrumented stat, lstat and inotify calls. Guest icon
+misses limit visual coverage. The slow helper and media run (ks) passed.
+
+Release and Shell ASan guests (kquit, kasan, kpopquit) ran cold and
+populated quits after rapid toggles and catalog edits. The last guest
+also replaced status popups and quit with one open. All six exits
+returned zero with 168 layer roles destroyed before their surfaces,
+no loader binding loop and no ASan report. The quit hook, uninstrumented
+Qt and disabled leak detection limit coverage. Normal timing runs used
+SIGTERM. The historical allocator abort and screen-removal fault remain
+unexplained.
+
+Four further boots ran sequentially (soloB1, soloG1, soloG2, soloB2).
+Both Shell builds used the corrected Qt plugin and a disposable M13g.4
+client D overlay. Each boot exercised 30 focus changes and 30 requests
+to an already-focused fixture. Five of the latter overlapped launcher
+opening. The driver also posted and dismissed notifications.
+
+| Diagnostic p95 in ms | Baseline boots | Final boots |
+| --- | ---: | ---: |
+| Acknowledgement when switching focus | 15.55 / 13.98 | 15.04 / 15.82 |
+| Confirmed focus | 14.70 / 12.46 | 14.03 / 14.58 |
+| Already-focused acknowledgement | 52.75 / 54.51 | 27.73 / 28.06 |
+
+Eight of nine final acknowledgements over 20 ms overlapped launcher
+dispatch. In the two first opens, 51.87 of 52.82 ms and 49.79 of
+50.94 ms elapsed before Shell received the request. Profile launcher
+construction and sidebar incubation separately. Preserve immediate
+keyboard routing, selection and clipboard behavior. Keep M13g.*
+qualification paused, M13h deferred and PA-15 open. These boots neither
+launched a new target nor exercised physical input or paired Release gains.
+
+Local checks passed 188 Shell surface tests and 147 cases across six QML
+suites, plus architecture, QML type and lint checks. Lint retained 12
+warnings outside the changed files. A resource chart column assertion
+failed once during concurrent profiling and passed on three reruns and
+in the serial suite. The Qt smoke suite passed 170 tests and skipped one
+shader test on the software backend. All three deferred-icon tests passed
+100 repetitions. See `post-report.sh`, `post-finish.sh`, `verified`,
+`overlap`, `inputs.sha` and `outputs.sha` in the evidence directory.
+
 ## Shell idle and interaction
 
 Use the [Shell sampler](../shell-profiling.md) through the following commands.
