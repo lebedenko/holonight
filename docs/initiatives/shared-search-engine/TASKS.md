@@ -52,3 +52,21 @@ and isolated runtime acceptance. Documentation links, REUSE and diff checks pass
 The user accepted the native exclusion/reload behavior at the same implementation code. Required full local lint
 is still blocked by the recorded baseline findings; S-006 remains In Progress and S-005 remains Planned.
 Publication and pinning do not mark Shared Search Integrated. No final umbrella integration is claimed.
+
+## Search roadmap
+
+This cycle uses the checked-out components and a disposable Release prefix.
+The original S-005 and S-006 acceptance requirements remain open. Publication
+and pins need separate approval. The [measurements](ROADMAP.md) record local
+evidence and the outstanding latency target.
+
+| Milestone | Local state | Owner and verification |
+|---|---|---|
+| M0 | Measured | Search fixtures, Files model and filesystem profile. A representative fixture covers the original Home report. |
+| M1 | Verified locally | Search and File Browser. Both term orders, file suffixes, ancestor and filename tests. |
+| M2 | Verified locally | Search and Settings. Weighted records, input order and binding isolation. |
+| M3 | Verified locally | Files. Two successful choices across restart, decay and literal priority. |
+| M4 | Verified locally | Settings recovery enabled. Files fallback exceeds budget and stays disabled. |
+| M5 | Open | File Browser and Search. Common mixed query remains above 100 ms p95. |
+| M6 | Evaluated | Postings and demand-started watches tested. No usable locate database. |
+| M7 | Verified locally | Qt commands and Shell applications use the installed provider when present. |
