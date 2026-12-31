@@ -19,7 +19,7 @@ publication, pin changes or build dependencies on umbrella documents.
 | Repository | Ownership | Local SDD |
 |---|---|---|
 | Umbrella | Design rules, coordination and acceptance | [Contract](../../design/theme-usage.md) |
-| `holonight-qt` | Qt tokens, styles and shared controls | [Selection proposal](../../../holonight-qt/docs/sdd/selection-color-consistency/TASKS.md) |
+| `holonight-qt` | Qt tokens, styles and shared controls | [Quick selection glow](../../../holonight-qt/docs/sdd/quick-selection-glow/DESIGN.md) |
 | `holonight-file-browser` | Shared file views and selection | Pending |
 | `holonight-shell` | Shell surfaces and authentication | [Current devices](../../../holonight-shell/docs/sdd/current-device-rows/DESIGN.md) |
 | `holonight-settings` | Settings controls and appearance previews | Pending |
@@ -43,6 +43,14 @@ committed values, cursor routing, activation and custom content. Preserve
 [appearance propagation](../live-appearance/DESIGN.md), explicit palette and
 runtime style overrides. Fixed assets use the design within platform limits.
 Keep component sessions local and link future implementation designs here.
+
+## Quick selection decision
+
+The [Quick selection design](../../../holonight-qt/docs/sdd/quick-selection-glow/DESIGN.md)
+supersedes the solid Quick row treatment in V3.4b. Stage Qt first, then verify
+Files list and grid, Shell navigation, Viewer thumbnails and the portal picker
+with the installed provider. The picker inherits the shared row from File Browser.
+Check both styles and compare the gallery and picker before pinning this milestone.
 
 ## Dependency order
 

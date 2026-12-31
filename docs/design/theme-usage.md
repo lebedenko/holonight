@@ -3,8 +3,8 @@
 This is the design contract for HoloNight surfaces, including Quick and Widgets.
 **MUST** is required for acceptance, **SHOULD** allows a documented reason to
 depart, and **MAY** denotes an option. The [migration ledger](../initiatives/theme-usage/TASKS.md)
-tracks gaps. Some controls still use quiet selection or draw focus with the
-accent. Verify rendered states when migrating consumers.
+tracks gaps. See the [Qt selection design](../../holonight-qt/docs/sdd/quick-selection-glow/DESIGN.md)
+for Quick rendering and compatibility.
 
 ## Choosing roles
 
@@ -55,17 +55,17 @@ Preserve hue and retain chroma within gamut. Target +2–3 OKLCH lightness point
 for hover and −4–6 for press on a 0–100 scale. Reduce or reverse the change
 when needed for contrast. Keep both states distinct and press more pronounced.
 
-Follow the Files Places example. Committed list, navigation and dropdown rows
-MUST use a continuous solid accent fill with the same theme control corners,
-without decorative leading stripes or selection outlines. Keep the keyboard
-ring independent. Cards, thumbnails, tabs and grids keep their own selection cues.
-Hover and press modify the selected treatment without removing it. Disabled
-styling takes precedence while the model retains its choice.
+Quick list, action, navigation and dropdown rows MUST show committed selection
+with a continuous accent tint and a six-logical-pixel inward glow. Use the
+control corners and keep the glow behind content. Cards and thumbnails retain
+their selection outlines and markers. Keep the keyboard ring independent.
+The Files icon grid uses quiet tint without glow. Widgets retain their existing
+selection rules. Disabled styling takes precedence while the model retains its choice.
 
 ![Dark and light target rows, including a selected Documents row and a separate keyboard cursor on Downloads](theme-states.svg)
 
 These illustrations show target layers with illustrative contrast-safe pairs.
-The matrix specifies required behavior. Independent means show the ring only
+The matrix specifies required behavior. The selection rows describe Quick defaults. Independent means show the ring only
 when keyboard indication also applies.
 
 | State | Surface | Foreground | Focus indication |
@@ -73,11 +73,11 @@ when keyboard indication also applies.
 | Rest | Normal surface | Normal | None |
 | Hover | Semantic hover | Normal | Independent |
 | Pressed | Pressed treatment | Matching | Preserve if present |
-| Selected | Solid accent | On-accent | None |
-| Selected + hover | Accent with hover feedback | Matching on-accent | Independent |
-| Selected + pressed | Accent with press feedback | Matching on-accent | Independent |
+| Selected | 14% accent tint and glow | Normal | None |
+| Selected + hover | 20% accent tint and glow | Normal | Independent |
+| Selected + pressed | 24% accent tint and glow | Normal | Independent |
 | Keyboard focus | Unchanged | Unchanged | Dedicated ring |
-| Selected + keyboard focus | Solid accent | On-accent | Ring with contrasting edge |
+| Selected + keyboard focus | 14% accent tint and glow | Normal | Dedicated ring |
 | Invalid + keyboard focus | Keep error border | Readable error cue | Separate ring |
 | Disabled | Disabled treatment | Disabled | None |
 
@@ -151,11 +151,12 @@ Rectangle {
     Text { text: row.details; color: HoloniightPalette.textSecondary }
 }
 // Correct committed selection and matching content
-Rectangle {
-    color: row.selected ? HoloniightPalette.primary : HoloniightPalette.surface
-    Text {
+HnListDelegate {
+    id: delegate
+    checked: row.selected
+    trailingContent: Text {
         text: row.details
-        color: row.selected ? HoloniightPalette.onPrimary : HoloniightPalette.textPrimary
+        color: delegate.secondaryForeground
     }
 }
 
